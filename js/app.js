@@ -159,9 +159,89 @@ function leerBorrador(idNivel) {
   } catch { return null; }
 }
 
-/* Capítulo de un nivel: niveles 0-5 → capítulo 1, niveles 6-11 → capítulo 2.
+/* ---------------- Medallas, estrellas y errores (persistencia por nivel) ---------------- */
+
+/* Claves de logros: mapas JSON {"<idNivel>": número} para medallas y estrellas
+   máximas, y un contador por nivel (orbitapy-errores-<id>) con los errores de
+   programación desde la última victoria. El reset de progreso los reinicia
+   escribiendo valores vacíos ('{}' / '0') en vez de borrar claves: el stub de
+   test no tiene removeItem y el resultado es equivalente. Lectura tolerante:
+   un valor corrupto o ausente se trata como vacío. */
+
+const CLAVE_TUTORIAL = 'orbitapy-tutorial';
+const CLAVE_MEDALLAS = 'orbitapy-medallas';
+const CLAVE_ESTRELLAS = 'orbitapy-estrellas';
+
+/* Medalla de un nivel: 1 = bronce 🥉 (misión completada), 2 = plata 🥈 (todas
+   las estrellas), 3 = oro 🥇 (todas las estrellas sin errores desde la última
+   victoria). */
+const MEDALLAS = { 1: '🥉', 2: '🥈', 3: '🥇' };
+
+function claveErrores(idNivel) { return `orbitapy-errores-${idNivel}`; }
+
+function leerMapa(clave) {
+  try {
+    const bruto = localStorage.getItem(clave);
+    const datos = bruto == null ? {} : JSON.parse(bruto);
+    return datos && typeof datos === 'object' ? datos : {};
+  } catch { return {}; }
+}
+
+function guardarMapa(clave, datos) {
+  try { localStorage.setItem(clave, JSON.stringify(datos)); } catch { /* sin persistencia */ }
+}
+
+function leerMedallas() { return leerMapa(CLAVE_MEDALLAS); }
+
+function leerEstrellas() { return leerMapa(CLAVE_ESTRELLAS); }
+
+function leerErrores(idNivel) {
+  try {
+    const n = parseInt(localStorage.getItem(claveErrores(idNivel)) || '0', 10);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch { return 0; }
+}
+
+function registrarError(idNivel) {
+  try { localStorage.setItem(claveErrores(idNivel), String(leerErrores(idNivel) + 1)); } catch { /* sin persistencia */ }
+}
+
+function resetearErrores(idNivel) {
+  try { localStorage.setItem(claveErrores(idNivel), '0'); } catch { /* sin persistencia */ }
+}
+
+/* Registra el resultado de una victoria:
+   - estrellas: guarda el MÁXIMO alcanzado en el nivel (no se acumulan);
+   - medalla de la ejecución: 🥉 al completar, 🥈 con todas las estrellas,
+     🥇 con todas + cero errores desde la última victoria;
+   - siempre se conserva la MEJOR medalla histórica del nivel;
+   - el contador de errores se reinicia con cada victoria.
+   Devuelve { medalla: emoji de la mejor del nivel, nueva: si esta ejecución
+   mejoró la medalla histórica }. */
+function registrarVictoria(idNivel, recogidas, total) {
+  const estrellas = leerEstrellas();
+  const previas = Number(estrellas[idNivel]) || 0;
+  if (recogidas > previas) {
+    estrellas[idNivel] = recogidas;
+    guardarMapa(CLAVE_ESTRELLAS, estrellas);
+  }
+  const ganada = recogidas === total ? (leerErrores(idNivel) === 0 ? 3 : 2) : 1;
+  const medallas = leerMedallas();
+  const previasMedalla = Number(medallas[idNivel]) || 0;
+  let mejor = previasMedalla;
+  if (ganada > mejor) {
+    mejor = ganada;
+    medallas[idNivel] = mejor;
+    guardarMapa(CLAVE_MEDALLAS, medallas);
+  }
+  resetearErrores(idNivel);
+  return { medalla: MEDALLAS[mejor] || '', nueva: ganada > previasMedalla };
+}
+
+/* Capítulo de un nivel: niveles 0-5 → capítulo 1, 6-11 → capítulo 2,
+   12-17 → capítulo 3, 18-23 → capítulo 4.
    Fuente única de verdad compartida por los chips y el panel de ayuda. */
-function capituloDeNivel(i) { return i < 6 ? 1 : 2; }
+function capituloDeNivel(i) { return i < 6 ? 1 : i < 12 ? 2 : i < 18 ? 3 : 4; }
 
 function construirPestanas() {
   contNiveles.innerHTML = '';
@@ -304,6 +384,14 @@ function borrarProgreso() {
   estado.progreso = 0;
   guardarProgreso(); // escribe '0': equivalente a removeItem y compatible con el stub de test
   estado.desbloquearTodo = false;
+  /* Los logros también se reinician: medallas y estrellas a mapa vacío y los
+     contadores de errores a '0' (escribir en vez de borrar: el stub de test no
+     tiene removeItem). El tutorial vuelve a ofrecerse porque se marca con '1'
+     y aquí se escribe '0' (equivalente a borrar la clave). */
+  guardarMapa(CLAVE_MEDALLAS, {});
+  guardarMapa(CLAVE_ESTRELLAS, {});
+  NIVELES.forEach((nv) => resetearErrores(nv.id));
+  try { localStorage.setItem(CLAVE_TUTORIAL, '0'); } catch { /* sin persistencia */ }
   actualizarBotonDebug();
   ocultarOverlay();
   seleccionarNivel(0); // reconstruye chips y recarga la misión 1 con todo bloqueado
@@ -510,7 +598,13 @@ const AYUDA = [
       { firma: 'break / continue', cap: 2, ejemplo: 'for i in range(5):\n    if hay_roca():\n        break  # corta el bucle', desc: 'Sale del bucle / salta a la siguiente vuelta.' },
       { firma: 'def nombre(param): … return valor … global var', cap: 1, ejemplo: 'def volar():\n    avanza()\n    avanza()\nvolar()', desc: 'Define funciones, devuelve un valor y permite usar variables globales.' },
       { firma: 'Listas [1, 2, 3]', cap: 2, ejemplo: 'puntos = [3, 1, 4]\nprint(puntos[-1])', desc: 'Agrupan valores; admiten índices negativos (lista[-1] es el último) y los operadores in / not in.' },
-      { firma: 'Diccionarios {"clave": valor}', cap: 2, ejemplo: 'd = {"a": 1}\nprint(d["a"])', desc: 'Pares clave/valor; se accede con d["clave"].' }
+      { firma: 'Diccionarios {"clave": valor}', cap: 2, ejemplo: 'd = {"a": 1}\nprint(d["a"])', desc: 'Pares clave/valor; se accede con d["clave"].' },
+      { firma: 'lista.append(valor)', cap: 3, ejemplo: 'registro = []\nregistro.append([3, 6])\nprint(len(registro))', desc: 'Añade valor al final de la lista: la modifica en sitio, no crea una copia.' },
+      { firma: 'f"texto {valor}"', cap: 3, ejemplo: 'x = 4\nprint(f"Doble: {x * 2}")', desc: 'Las f-strings pegan valores en un texto entre llaves: evalúan la expresión y su resultado se imprime.' },
+      { firma: 'a <= x <= b', cap: 3, ejemplo: 'x = 5\nprint(2 <= x <= 9)\nprint(9 <= x <= 2)', desc: 'Comparaciones encadenadas al estilo matemático: «a menor o igual que x y x menor o igual que b» en una sola condición.' },
+      { firma: 'diccionario["clave"] += 1', cap: 3, ejemplo: 'bodega = {"mineral": 0}\nbodega["mineral"] += 2\nprint("mineral" in bodega)', desc: 'Actualiza un valor del diccionario con asignación compuesta y comprueba claves con in / not in.' },
+      { firma: 'def volar(pasos):', cap: 4, ejemplo: 'def volar(pasos):\n    for i in range(pasos):\n        avanza()\n\nvolar(4)', desc: 'Función con parámetros: dentro, pasos vale lo que pases al llamarla; así una secuencia se reutiliza con distintos tamaños.' },
+      { firma: 'return valor', cap: 4, ejemplo: 'def doble(n):\n    return n * 2\n\nprint(doble(21))', desc: 'Devuelve un valor a quien llamó a la función: se guarda en una variable y se usa, por ejemplo, en una f-string.' }
     ]
   }
 ];
@@ -590,6 +684,141 @@ function ocultarAyuda() {
   ayudaOverlay.className = 'overlay';
   const ed = $('#editor');
   if (ed && ed.focus) ed.focus(); // devuelve el foco al editor al cerrar
+}
+
+/* ---------------- Modal de misiones (rejilla agrupada por capítulo) ---------------- */
+
+/* El panel #niveles sigue teniendo exactamente NIVELES.length hijos (candado
+   de los tests): la vista agrupada por capítulo vive aquí, en un modal propio.
+   Las tarjetas se crean con createElement (no innerHTML): el stub de test no
+   parsea innerHTML y así los clicks quedan enganchados de verdad. */
+
+const misionesOverlay = $('#misiones-overlay');
+
+const TITULOS_CAPITULO = { 1: 'Capítulo 1 · Piloto', 2: 'Capítulo 2 · Ingenieros', 3: 'Capítulo 3 · Listas y dicts', 4: 'Capítulo 4 · Funciones' };
+
+function construirMisiones() {
+  const cuerpo = $('#misiones-cuerpo');
+  cuerpo.innerHTML = '';
+  const estrellas = leerEstrellas();
+  const medallas = leerMedallas();
+  let logradas = 0;
+  let totalEstrellas = 0;
+  NIVELES.forEach((nv) => {
+    const tot = nv.nivel.estrellas.length;
+    totalEstrellas += tot;
+    logradas += Math.min(Number(estrellas[nv.id]) || 0, tot);
+  });
+  $('#misiones-total').textContent = `⭐ ${logradas}/${totalEstrellas} estrellas`;
+  [1, 2, 3, 4].forEach((cap) => {
+    const grupo = document.createElement('section');
+    grupo.className = 'misiones-grupo';
+    const titulo = document.createElement('h3');
+    titulo.className = 'misiones-grupo-titulo';
+    titulo.textContent = TITULOS_CAPITULO[cap] || `Capítulo ${cap}`;
+    grupo.appendChild(titulo);
+    const rejilla = document.createElement('div');
+    rejilla.className = 'misiones-rejilla';
+    NIVELES.forEach((nv, i) => {
+      if (capituloDeNivel(i) !== cap) return;
+      const desbloqueado = estado.desbloquearTodo || nv.id <= estado.progreso + 1;
+      const superado = nv.id <= estado.progreso;
+      const med = Number(medallas[nv.id]) || 0;
+      const tot = nv.nivel.estrellas.length;
+      const est = Math.min(Number(estrellas[nv.id]) || 0, tot);
+      const tarjeta = document.createElement('button');
+      tarjeta.type = 'button';
+      tarjeta.className = 'mision-tarjeta' +
+        (superado ? ' completada' : '') +
+        (!desbloqueado ? ' bloqueada' : '') +
+        (i === estado.nivelActual ? ' actual' : '');
+      tarjeta.disabled = !desbloqueado;
+      tarjeta.title = desbloqueado ? nv.objetivo : 'Completa la misión anterior para desbloquearla';
+      const num = document.createElement('span');
+      num.className = 'mision-tarjeta-num';
+      num.textContent = superado ? '✓' : String(nv.id);
+      const nombre = document.createElement('span');
+      nombre.className = 'mision-tarjeta-nombre';
+      nombre.textContent = nv.nombre;
+      const meta = document.createElement('span');
+      meta.className = 'mision-tarjeta-meta';
+      let metaTxt = !desbloqueado ? '🔒 Bloqueada' : (superado ? '✅ Completada' : '▸ Disponible');
+      if (med) metaTxt += ' ' + MEDALLAS[med];
+      if (est > 0) metaTxt += ` ⭐ ${est}/${tot}`;
+      meta.textContent = metaTxt;
+      tarjeta.appendChild(num);
+      tarjeta.appendChild(nombre);
+      tarjeta.appendChild(meta);
+      tarjeta.addEventListener('click', () => {
+        if (!desbloqueado) return; // doble candado: el botón también queda disabled
+        cerrarMisiones();
+        seleccionarNivel(i);
+      });
+      rejilla.appendChild(tarjeta);
+    });
+    grupo.appendChild(rejilla);
+    cuerpo.appendChild(grupo);
+  });
+}
+
+function mostrarMisiones() {
+  construirMisiones();
+  misionesOverlay.className = 'overlay visible';
+  const cerrar = $('#misiones-cerrar');
+  if (cerrar && cerrar.focus) cerrar.focus();
+}
+
+function cerrarMisiones() {
+  misionesOverlay.className = 'overlay';
+}
+
+/* ---------------- Tutorial de primera partida ---------------- */
+
+/* Se ofrece una sola vez (clave orbitapy-tutorial = '1'): cuatro pasos breves
+   que presentan el juego. Se marca como visto al saltarlo o al terminarlo;
+   «Reiniciar progreso» lo vuelve a ofrecer. Usa el overlay existente
+   (#overlay), así que no hay nodos nuevos que stubpear en los tests. */
+
+const PASOS_TUTORIAL = [
+  {
+    titulo: '¡Bienvenido a Órbita Py!',
+    mensaje: 'Aquí aprendes a programar en Python pilotando una nave espacial: escribes órdenes de vuelo y la nave las ejecuta paso a paso.',
+  },
+  {
+    titulo: 'Escribe y ejecuta',
+    mensaje: 'Tu código va en el panel «Código de vuelo». Pulsa ▶ Ejecutar (o Ctrl+Enter) y sigue la animación en el panel de vuelo; la consola te cuenta lo que pasa.',
+  },
+  {
+    titulo: 'Tu objetivo',
+    mensaje: 'Lleva la nave hasta la base (la meta) sin chocar con las rocas. Las estrellas son un bonus de la misión y cada misión completada desbloquea la siguiente.',
+  },
+  {
+    titulo: 'Si te atascas',
+    mensaje: '💡 «Ver pista» te ayuda con la misión actual; 📚 «Funciones» lista todo lo que puedes escribir y «Apuntes de teoría» explica el concepto del capítulo. ¡Suerte, piloto!',
+  },
+];
+
+let pasoTutorial = 0;
+
+function terminarTutorial() {
+  pasoTutorial = 0;
+  try { localStorage.setItem(CLAVE_TUTORIAL, '1'); } catch { /* sin persistencia */ }
+  ocultarOverlay();
+}
+
+function mostrarPasoTutorial() {
+  const paso = PASOS_TUTORIAL[pasoTutorial];
+  const ultimo = pasoTutorial === PASOS_TUTORIAL.length - 1;
+  const botones = [['Saltar tutorial', terminarTutorial, false]];
+  botones.push(ultimo
+    ? ['¡Empezar a volar! 🚀', terminarTutorial, true]
+    : ['Siguiente →', () => { pasoTutorial++; mostrarPasoTutorial(); }, true]);
+  mostrarOverlay({ titulo: paso.titulo, mensaje: paso.mensaje, clase: 'tutorial', botones });
+}
+
+function iniciarTutorial() {
+  pasoTutorial = 0;
+  mostrarPasoTutorial();
 }
 
 /* ---------------- Autocompletado del editor ---------------- */
@@ -1324,6 +1553,7 @@ function restaurarInicio() {
 
 function errorProgramacion(e) {
   sonar('error');
+  registrarError(NIVELES[estado.nivelActual].id); // cuenta para la medalla 🥇 (cero errores desde la última victoria)
   consolaLinea(`Error en la línea ${e.linea != null ? e.linea : '?'}: ${e.message}`, 'error');
   consolaLinea('Corrige el código y pulsa ▶ Ejecutar de nuevo (Ctrl+Enter).', 'sistema');
 }
@@ -1349,6 +1579,12 @@ function comprobarResultado(sim) {
     const haySiguiente = estado.nivelActual + 1 < NIVELES.length;
     let mensaje = `Estrellas recogidas: ${recogidas} de ${total}` +
       (recogidas === total ? '. ¡Todas! ✨' : '.');
+    /* Logros persistentes: estrellas máximas del nivel, medalla 🥉/🥈/🥇 y
+       reinicio del contador de errores (ver registrarVictoria). */
+    const logro = registrarVictoria(nv.id, recogidas, total);
+    if (logro.medalla) {
+      mensaje += ` Medalla: ${logro.medalla}${logro.nueva ? ' (¡nueva!)' : ''}`;
+    }
     const botones = [['↩ Repetir misión', () => ocultarOverlay()]];
     if (haySiguiente) {
       botones.push(['Siguiente misión →', () => seleccionarNivel(estado.nivelActual + 1), true]);
@@ -1361,6 +1597,7 @@ function comprobarResultado(sim) {
   } else {
     const enMeta = sim.enMeta();
     if (enMeta) {
+      registrarError(nv.id); // fallo de misión: también cuenta para la medalla 🥇
       mostrarOverlay({
         titulo: 'Objetivo incompleto',
         mensaje: `Tu nave atracó en la base, pero la misión pedía más: ${sim.requisitoPendiente()}. Revisa el objetivo y vuelve a intentarlo.`,
@@ -1369,6 +1606,7 @@ function comprobarResultado(sim) {
       });
       consolaLinea('Atracaste en la base, pero el objetivo está incompleto.', 'aviso');
     } else {
+      registrarError(nv.id); // fallo de misión: también cuenta para la medalla 🥇
       mostrarOverlay({
         titulo: 'Misión incompleta',
         mensaje: 'Tu nave no llegó al anillo de la base. Revisa tu código y vuelve a intentarlo.',
@@ -1443,6 +1681,7 @@ function ejecutar() {
   } catch (e) {
     if (e instanceof PyJuegoError) {
       sonar('error');
+      registrarError(nv.id); // choque u otro error de juego: cuenta para la medalla 🥇
       const linea = e.linea != null ? ` (línea ${e.linea})` : '';
       consolaLinea(`✗ ${e.message}${linea}`, 'error');
       reproducir(sim.ticks, () => {
@@ -1479,6 +1718,12 @@ function iniciar() {
   ayudaOverlay.addEventListener('click', (e) => {
     if (e.target === ayudaOverlay) ocultarAyuda();
   });
+  // Modal de misiones (rejilla agrupada por capítulo): abrir, cerrar y Escape
+  $('#btn-misiones').addEventListener('click', mostrarMisiones);
+  $('#misiones-cerrar').addEventListener('click', cerrarMisiones);
+  misionesOverlay.addEventListener('click', (e) => {
+    if (e.target === misionesOverlay) cerrarMisiones();
+  });
   // Buscador del panel de ayuda: re-renderiza al teclear
   $('#ayuda-buscar').addEventListener('input', (e) => {
     construirAyuda(e.target.value);
@@ -1488,10 +1733,19 @@ function iniciar() {
     if (e.target !== editor) ocultarAutocompletar();
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && ayudaOverlay.className.includes('visible')) ocultarAyuda();
+    if (e.key !== 'Escape') return;
+    if (ayudaOverlay.className.includes('visible')) ocultarAyuda();
+    if (misionesOverlay.className.includes('visible')) cerrarMisiones();
   });
   seleccionarNivel(Math.min(estado.progreso, NIVELES.length - 1));
   requestAnimationFrame(bucle);
+  /* Tutorial de primera partida: solo si nunca se ha visto (clave '1' al
+     saltarlo o terminarlo; «Reiniciar progreso» escribe '0' y lo vuelve a
+     ofrecer). Usa el overlay existente, así que cualquier ejecución o cambio
+     de nivel lo sustituye/oculta como cualquier otro overlay. */
+  let tutorialVisto = true;
+  try { tutorialVisto = localStorage.getItem(CLAVE_TUTORIAL) === '1'; } catch { tutorialVisto = true; }
+  if (!tutorialVisto) iniciarTutorial();
 }
 
 iniciar();

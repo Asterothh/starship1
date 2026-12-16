@@ -755,6 +755,610 @@ hablar("¡Misión completa, capitán!")
 print(doble(21))`,
     },
   },
+  {
+    id: 13,
+    nombre: 'Registro de mineral',
+    concepto: 'Listas y append()',
+    objetivo: 'Mina las 2 estrellas de la ruta, anota cada posición en una lista y entrega el registro al llegar a la base.',
+    pista: 'En cada celda: si hay_estrella(), añade minar() al final de la lista con registro.append(minar()) y luego avanza(). Al llegar, imprime el registro con una f-string.',
+    plantilla: `# REGISTRO DE MINERAL: hay 2 estrellas en la ruta.
+# MINARLAS con minar() y ANOTAR cada posición en
+# una lista con .append():
+#
+#   registro = []
+#   registro.append([3, 6])   # añade al final
+#
+# minar() devuelve la posición [x, y] minada, así
+# que puedes anotarla directamente. Al final,
+# imprime el registro con una f-string.
+
+registro = []
+
+# Tu bucle va aquí: si hay_estrella(): minar() y
+# añádela a registro; luego avanza hacia la base.
+`,
+    solucion: `registro = []
+while not hay_meta():
+    if hay_estrella():
+        registro.append(minar())
+    avanza()
+avanza()
+print(f"Registro de mineral: {registro}")
+`,
+    nivel: {
+      nave: { x: 1, y: 6, dir: 0 },
+      meta: { x: 10, y: 6 },
+      rocas: [[5, 2], [8, 9], [12, 3]],
+      estrellas: [[3, 6], [6, 6]],
+    },
+    requisito: { recursos: 2 },
+    teoria: {
+      titulo: 'Listas y append',
+      texto: 'Una lista guarda varios valores en orden: registro = []. Con registro.append(x) añades x al final (la lista se modifica en sitio, no crea una copia). minar() devuelve la posición [x, y] minada, así que cada extracción se puede anotar tal cual. len(registro) mide cuántas posiciones hay.',
+      ejemplo: `registro = []
+registro.append([3, 6])
+print(registro, len(registro))`,
+    },
+  },
+  {
+    id: 14,
+    nombre: 'Inventario de la bodega',
+    concepto: 'len() y for sobre listas',
+    objetivo: 'Mina las 3 estrellas de la ruta, guárdalas en una lista y haz un resumen con len() y un for.',
+    pista: 'Igual que el registro: mina cada estrella y añádela a minerales con .append(). Al final, len(minerales) dice cuántas hay y un for las recorre una a una.',
+    plantilla: `# INVENTARIO DE LA BODEGA: 3 estrellas en la ruta.
+# MINARLAS y guardar cada posición en la lista
+# minerales. Al llegar a la base:
+#   - imprime len(minerales) con una f-string
+#   - recorre la lista con «for m in minerales:»
+#     e imprime cada mineral.
+
+minerales = []
+
+# Tu bucle va aquí: si hay_estrella(): minar() y
+# añádela a minerales con .append(); luego avanza().
+`,
+    solucion: `minerales = []
+while not hay_meta():
+    if hay_estrella():
+        minerales.append(minar())
+    avanza()
+avanza()
+print(f"Total de minerales: {len(minerales)}")
+for m in minerales:
+    print(f"Mineral recogido en {m}")
+`,
+    nivel: {
+      nave: { x: 1, y: 2, dir: 0 },
+      meta: { x: 12, y: 2 },
+      rocas: [[4, 5], [8, 8], [13, 0]],
+      estrellas: [[3, 2], [6, 2], [9, 2]],
+    },
+    requisito: { recursos: 3 },
+    teoria: {
+      titulo: 'for sobre listas',
+      texto: 'Un for recorre los elementos de una lista uno a uno: for m in minerales: … En cada vuelta, m vale un elemento de la lista (en orden). Con len(minerales) sabes cuántas hay. Puedes combinarlo con f-strings para imprimir resúmenes.',
+      ejemplo: `minerales = [[3, 2], [6, 2]]
+for m in minerales:
+    print(m)
+print(len(minerales))`,
+    },
+  },
+  {
+    id: 15,
+    nombre: 'Manifiesto de carga',
+    concepto: 'Diccionarios: claves, in y for',
+    objetivo: 'Mina las 2 estrellas de la ruta, anota el mineral en un diccionario y imprime el manifiesto completo.',
+    pista: 'Crea manifiesto = {"hierro": 0} y súmale 1 cada vez que mines. Comprueba claves con "hierro" in manifiesto y repítelas con for mineral in manifiesto.',
+    plantilla: `# MANIFIESTO DE CARGA: las estrellas de la ruta son
+# mineral de hierro. Anótalo en un diccionario:
+#
+#   manifiesto = {"hierro": 0}
+#   manifiesto["hierro"] += 1
+#
+# Usa «in» para comprobar si una clave existe y un
+# «for» sobre las claves del diccionario para
+# imprimir el manifiesto al llegar a la base.
+
+manifiesto = {"hierro": 0}
+
+# Tu bucle va aquí: mina las estrellas y suma al
+# diccionario en cada una.
+`,
+    solucion: `manifiesto = {"hierro": 0}
+while not hay_meta():
+    if hay_estrella():
+        minar()
+        if "hierro" in manifiesto:
+            manifiesto["hierro"] += 1
+    avanza()
+avanza()
+for mineral in manifiesto:
+    print(f"{mineral}: {manifiesto[mineral]} unidades")
+`,
+    nivel: {
+      nave: { x: 1, y: 5, dir: 0 },
+      meta: { x: 13, y: 5 },
+      rocas: [[6, 8], [11, 2], [3, 10]],
+      estrellas: [[4, 5], [9, 5]],
+    },
+    requisito: { recursos: 2 },
+    teoria: {
+      titulo: 'Diccionarios',
+      texto: 'Un diccionario asocia claves con valores: manifiesto = {"hierro": 0}. Lee y escribe con manifiesto["hierro"]. Con "hierro" in manifiesto compruebas si la clave existe, y for mineral in manifiesto recorre las claves en orden de inserción.',
+      ejemplo: `manifiesto = {"hierro": 0}
+manifiesto["hierro"] += 2
+print("hierro" in manifiesto)
+print(manifiesto)`,
+    },
+  },
+  {
+    id: 16,
+    nombre: 'Semáforo de vuelo',
+    concepto: 'Comparaciones encadenadas',
+    objetivo: 'Vuela hasta la base recogiendo las 3 estrellas de paso y anuncia la zona verde con una comparación encadenada.',
+    pista: 'Dentro del bucle, avanza() y guarda x = posicion()[0]. Si 2 <= x <= 9, anuncia la zona verde con una f-string.',
+    plantilla: `# SEMÁFORO DE VUELO: sin requisito, solo llega a la
+# base. Las 3 estrellas se recogen al pasar por
+# ellas con avanza().
+#
+# Puedes encadenar comparaciones al estilo matemático:
+#   if 2 <= x <= 9:   # ¿x vale entre 2 y 9?
+#
+# posicion() devuelve [x, y], así que
+# x = posicion()[0] es tu columna actual. Anuncia la
+# zona verde cuando estés dentro.
+
+# Tu bucle va aquí: avanza(), calcula x y anuncia.
+`,
+    solucion: `while not hay_meta():
+    avanza()
+    x = posicion()[0]
+    if 2 <= x <= 9:
+        print(f"Zona verde: x vale {x}")
+avanza()
+`,
+    nivel: {
+      nave: { x: 1, y: 1, dir: 0 },
+      meta: { x: 14, y: 1 },
+      rocas: [[5, 5], [9, 8], [12, 10]],
+      estrellas: [[4, 1], [7, 1], [11, 1]],
+    },
+    teoria: {
+      titulo: 'Comparaciones encadenadas',
+      texto: 'Puedes encadenar comparaciones al estilo matemático: 2 <= x <= 9 significa «x es mayor o igual que 2 Y menor o igual que 9». Funciona con números y con textos. Y recuerda: posicion() devuelve [x, y], así que x = posicion()[0] te da la columna actual de la nave.',
+      ejemplo: `x = 5
+print(2 <= x <= 9)
+print(9 <= x <= 2)`,
+    },
+  },
+  {
+    id: 17,
+    nombre: 'Aduana de mineral',
+    concepto: 'Diccionarios + obra',
+    objetivo: 'Mina las 4 estrellas de la ruta, llévalas anotadas en un diccionario y construye la obra de la aduana.',
+    pista: 'Mina las 4 estrellas anotándolas en el diccionario. La obra está justo en la celda de la base: aparca encima y llama a construir(); se paga con los recursos del HUD, no con el diccionario.',
+    plantilla: `# ADUANA DE MINERAL: 4 estrellas en la ruta y una
+# OBRA en la base que cuesta 4 recursos.
+#
+#   inventario = {"mineral": 0}
+#   inventario["mineral"] += 1
+#
+# Mina las estrellas con minar(), anótalas en el
+# diccionario y, al aparcar sobre la obra, usa
+# construir(). Ojo: construir() paga con los
+# recursos de la nave (los del HUD), no con el
+# diccionario inventario.
+
+inventario = {"mineral": 0}
+
+# Tu bucle va aquí: mina, anota y avanza. Al final
+# aparca sobre la obra y construye.
+`,
+    solucion: `inventario = {"mineral": 0}
+while not hay_meta():
+    if hay_estrella():
+        minar()
+        inventario["mineral"] += 1
+    avanza()
+avanza()
+construir()
+cantidad = inventario["mineral"]
+print(f"Inventario anotado: {cantidad} minerales")
+`,
+    nivel: {
+      nave: { x: 1, y: 4, dir: 0 },
+      meta: { x: 12, y: 4 },
+      obra: { x: 12, y: 4, coste: 4 },
+      rocas: [[6, 7], [13, 9], [4, 10]],
+      estrellas: [[3, 4], [5, 4], [8, 4], [10, 4]],
+    },
+    requisito: { construido: true },
+    teoria: {
+      titulo: 'Diccionarios y obra',
+      texto: 'El diccionario inventario = {"mineral": 0} es tu libreta de cuenta: anota lo que minas con inventario["mineral"] += 1. Pero ojo: la obra se paga sola, con los recursos que tu nave ha minado (los que ves en el HUD). Para construirla tienes que aparcar encima de ella y tener recursos suficientes: construir() los descuenta. El diccionario es solo un ejercicio de Python.',
+      ejemplo: `inventario = {"mineral": 0}
+inventario["mineral"] += 3
+print(inventario["mineral"])`,
+    },
+  },
+  {
+    id: 18,
+    nombre: 'Misión final del capítulo 3',
+    concepto: 'Repaso: listas + dicts + f-string + obra',
+    objetivo: 'Abre el muro con disparar(), mina las 3 estrellas anotándolas, y construye la obra de la base.',
+    pista: 'Mina las 3 estrellas anotándolas en botin, dispara cuando haya roca delante y construye al llegar. La obra cuesta 3: necesitas minar las 3 estrellas.',
+    plantilla: `# MISIÓN FINAL DEL CAPÍTULO 3: un muro de rocas en
+# el pasillo, 3 estrellas que MINAR (pasar por ellas
+# no basta) y una obra en la base que cuesta 3.
+#
+# Usa TODO: listas con .append(), diccionario,
+# f-string, disparar() contra el muro y construir().
+#
+#   botin = []
+#   inventario = {"mineral": 0}
+
+botin = []
+inventario = {"mineral": 0}
+
+# Tu bucle va aquí: mina y anota, dispara si
+# hay_roca() y avanza. Al final, construye.
+`,
+    solucion: `botin = []
+inventario = {"mineral": 0}
+while not hay_meta():
+    if hay_estrella():
+        botin.append(minar())
+        inventario["mineral"] += 1
+    if hay_roca():
+        disparar()
+    avanza()
+avanza()
+construir()
+print(f"Botín anotado: {len(botin)} piezas")
+`,
+    nivel: {
+      nave: { x: 1, y: 6, dir: 0 },
+      meta: { x: 13, y: 6 },
+      obra: { x: 13, y: 6, coste: 3 },
+      rocas: [[6, 3], [6, 4], [6, 5], [6, 6], [6, 7], [6, 8], [9, 2], [12, 9]],
+      estrellas: [[3, 6], [4, 6], [5, 6]],
+    },
+    requisito: { construido: true, estrellasRecogidas: 3 },
+    teoria: {
+      titulo: 'Repaso del capítulo 3',
+      texto: 'Juntas todo: listas con append(), diccionarios con claves, f-strings para el informe y construir() para la obra (que se paga con los recursos del HUD). Recuerda: minar() suma recursos y estrellasRecogidas; pasar por una estrella con avanza() la recoge pero NO da recursos.',
+      ejemplo: `botin = []
+botin.append([3, 6])
+print(f"Total: {len(botin)} piezas")`,
+    },
+  },
+  {
+    id: 19,
+    nombre: 'Tu primera función con parámetros',
+    concepto: 'def con parámetros',
+    objetivo: 'Crea una función volar(pasos) que recorra «pasos» celdas y úsala tres veces para llegar a la base.',
+    pista: 'Una llamada a volar(4) recorre 4 celdas. La base está a 12 celdas: ¿cuántas llamadas necesitas?',
+    plantilla: `# TU PRIMERA FUNCIÓN CON PARÁMETROS:
+# define volar(pasos) que recorra «pasos» celdas con
+# un bucle for y avanza() dentro:
+#
+#   def volar(pasos):
+#       for i in range(pasos):
+#           avanza()
+#
+# Luego llámala varias veces para llegar a la base
+# (está a 12 celdas de la nave).
+
+def volar(pasos):
+    pass
+
+# Llama a volar(...) aquí abajo.
+`,
+    solucion: `def volar(pasos):
+    for i in range(pasos):
+        avanza()
+
+volar(4)
+volar(4)
+volar(4)
+`,
+    nivel: {
+      nave: { x: 1, y: 1, dir: 0 },
+      meta: { x: 13, y: 1 },
+      rocas: [[4, 4], [8, 7], [14, 5]],
+      estrellas: [[5, 1], [9, 1], [12, 1]],
+    },
+    teoria: {
+      titulo: 'Funciones con parámetros',
+      texto: 'def volar(pasos): define una función que recibe un dato: el parámetro pasos vale lo que le pases al llamarla, volar(4). Dentro puedes usar ese valor con normalidad (range(pasos), aritmética…). Así una misma secuencia se reutiliza con distintos tamaños.',
+      ejemplo: `def volar(pasos):
+    return pasos * 2
+
+print(volar(4))`,
+    },
+  },
+  {
+    id: 20,
+    nombre: 'Vuelo parametrizado',
+    concepto: 'Funciones con varios argumentos',
+    objetivo: 'Crea tramo(pasos, giros) que avance «pasos» celdas y gire «giros» veces, y dibuja la ruta en L hasta la base.',
+    pista: 'Piensa la ruta como una L: un tramo recto, un giro a la derecha y otro tramo recto más largo. Cada llamada a tramo() lleva sus dos números.',
+    plantilla: `# VUELO PARAMETRIZADO: define tramo(pasos, giros):
+# avanza «pasos» celdas y gira a la derecha «giros»
+# veces (gira_derecha() dentro de un for).
+#
+# Luego encadena DOS llamadas para dibujar una ruta
+# en L hasta la base: un tramo recto, un giro y
+# otro tramo más largo.
+
+def tramo(pasos, giros):
+    pass
+
+# Llama a tramo(...) dos veces aquí abajo.
+`,
+    solucion: `def tramo(pasos, giros):
+    for i in range(pasos):
+        avanza()
+    for i in range(giros):
+        gira_derecha()
+
+tramo(5, 1)
+tramo(6, 0)
+`,
+    nivel: {
+      nave: { x: 1, y: 1, dir: 0 },
+      meta: { x: 6, y: 7 },
+      rocas: [[9, 3], [11, 8], [2, 9]],
+      estrellas: [[3, 1], [5, 1], [6, 4]],
+    },
+    teoria: {
+      titulo: 'Varios argumentos',
+      texto: 'Una función puede recibir varios parámetros separados por comas: tramo(pasos, giros). Al llamarla, el primero vale lo del primer argumento y el segundo lo del segundo. El orden importa: tramo(5, 1) no es lo mismo que tramo(1, 5).',
+      ejemplo: `def tramo(pasos, giros):
+    return pasos + giros
+
+print(tramo(5, 1))`,
+    },
+  },
+  {
+    id: 21,
+    nombre: 'Devuelve valor',
+    concepto: 'return con valor',
+    objetivo: 'Crea una función que cuente los pasos hasta la base y devuelva el total; úsalo en un informe con f-string.',
+    pista: 'Dentro de la función, suma 1 por cada avanza() y devuelve el total con return pasos. Después guárdalo e imprímelo en una f-string.',
+    plantilla: `# DEVUELVE VALOR: crea una función que cuente los
+# pasos hasta la base y devuelva ese número:
+#
+#   def avanzar_hasta_meta():
+#       pasos = 0
+#       while not hay_meta():
+#           ...
+#           pasos += 1
+#       return pasos
+#
+# Hay rocas en el pasillo: dispara si hay_roca().
+# Guarda el resultado de la función y úsalo en una
+# f-string.
+
+def avanzar_hasta_meta():
+    pass
+
+# Llama a la función, guarda su resultado y avanza
+# el último paso hasta la base.
+`,
+    solucion: `def avanzar_hasta_meta():
+    pasos = 0
+    while not hay_meta():
+        if hay_roca():
+            disparar()
+        avanza()
+        pasos += 1
+    return pasos
+
+pasos = avanzar_hasta_meta()
+avanza()
+print(f"Distancia recorrida: {pasos} celdas")
+`,
+    nivel: {
+      nave: { x: 1, y: 3, dir: 0 },
+      meta: { x: 13, y: 3 },
+      rocas: [[5, 3], [9, 3], [3, 7], [11, 9]],
+      estrellas: [[2, 3], [7, 3], [11, 3]],
+    },
+    teoria: {
+      titulo: 'return con valor',
+      texto: 'Lo que escribas después de return viaja hasta quien llamó a la función: pasos = avanzar_hasta_meta() guarda el número devuelto. Una función que termina sin return devuelve None. Así calculas datos dentro de la función y los usas fuera, por ejemplo en una f-string.',
+      ejemplo: `def doble(n):
+    return n * 2
+
+resultado = doble(21)
+print(f"Doble: {resultado}")`,
+    },
+  },
+  {
+    id: 22,
+    nombre: 'Descomposición',
+    concepto: 'Funciones que trabajan juntas',
+    objetivo: 'Divide el vuelo en dos funciones: una dispara si hay roca y la otra vuela hasta la base llamando a la primera.',
+    pista: 'volar_hasta_meta() puede llamar a disparar_si_roca() en cada vuelta del bucle, justo antes de avanza().',
+    plantilla: `# DESCOMPOSICIÓN: dos funciones que trabajan juntas.
+# Una dispara si hay_roca() y la otra vuela hasta la
+# base llamando a la primera en cada iteración:
+#
+#   def disparar_si_roca():
+#       if hay_roca():
+#           disparar()
+#
+#   def volar_hasta_meta():
+#       while not hay_meta():
+#           disparar_si_roca()
+#           avanza()
+#
+# Hay un muro de rocas en el pasillo. Al salir del
+# bucle, da el último paso hasta la base.
+
+def disparar_si_roca():
+    pass
+
+def volar_hasta_meta():
+    pass
+
+# Llama a volar_hasta_meta() y termina de volar.
+`,
+    solucion: `def disparar_si_roca():
+    if hay_roca():
+        disparar()
+
+def volar_hasta_meta():
+    while not hay_meta():
+        disparar_si_roca()
+        avanza()
+
+volar_hasta_meta()
+avanza()
+`,
+    nivel: {
+      nave: { x: 1, y: 5, dir: 0 },
+      meta: { x: 9, y: 5 },
+      rocas: [[4, 5], [5, 5], [8, 2], [11, 9]],
+      estrellas: [[2, 5], [7, 5]],
+    },
+    teoria: {
+      titulo: 'Funciones que trabajan juntas',
+      texto: 'Dividir un programa en funciones pequeñas facilita depurarlo: cada una hace una cosa. Una función puede llamar a otra dentro de su cuerpo: volar_hasta_meta() usa disparar_si_roca() en cada vuelta del bucle. El código queda organizado y reutilizable.',
+      ejemplo: `def doble(n):
+    return n * 2
+
+def cuadruple(n):
+    return doble(doble(n))
+
+print(cuadruple(3))`,
+    },
+  },
+  {
+    id: 23,
+    nombre: 'Funciones + listas',
+    concepto: 'Pasar listas a funciones',
+    objetivo: 'Crea registrar(inventario) que mine la estrella de delante, la añada a la lista y devuelva True; pásale tu bodega en cada paso.',
+    pista: 'Pásale bodega a registrar(bodega) en cada vuelta del bucle: el append() dentro de la función modifica tu lista directamente (en sitio).',
+    plantilla: `# FUNCIONES + LISTAS: crea registrar(inventario) que
+# mine la estrella de delante (si hay_estrella()), la
+# añada a la lista con .append() y devuelva True
+# (o False si no había nada).
+#
+# Pásale tu lista «bodega» en cada paso del bucle:
+# la función la modifica en sitio, no crea una copia.
+# Al final imprime len(bodega) con una f-string.
+
+def registrar(inventario):
+    pass
+
+bodega = []
+
+# Tu bucle va aquí: llama a registrar(bodega) y
+# avanza. Al llegar a la base, imprime el resumen.
+`,
+    solucion: `def registrar(inventario):
+    if hay_estrella():
+        inventario.append(minar())
+        return True
+    return False
+
+bodega = []
+while not hay_meta():
+    registrar(bodega)
+    avanza()
+avanza()
+print(f"Bodega: {len(bodega)} minerales anotados")
+`,
+    nivel: {
+      nave: { x: 1, y: 8, dir: 0 },
+      meta: { x: 12, y: 8 },
+      rocas: [[4, 4], [10, 2], [7, 10]],
+      estrellas: [[3, 8], [6, 8], [9, 8]],
+    },
+    teoria: {
+      titulo: 'Pasar listas a funciones',
+      texto: 'Las listas se pueden pasar como argumento a una función, y la función las modifica en sitio: un append() dentro de registrar() cambia tu lista bodega directamente (no crea una copia). El return puede devolver la lista o un dato extra, como True si minó.',
+      ejemplo: `def anotar(caja):
+    caja.append("oro")
+    return caja
+
+caja = []
+anotar(caja)
+print(caja)`,
+    },
+  },
+  {
+    id: 24,
+    nombre: 'Misión final: el jefe',
+    concepto: 'Repaso final: funciones + listas + dicts + obra',
+    objetivo: 'Abre el muro con funciones, mina las 5 estrellas anotándolas en una lista y un diccionario, y construye la obra que cuesta 5.',
+    pista: 'minar_en(inventario) puede devolver True si minó y False si no; úsalo para sumar al diccionario. Mina las 5 estrellas (la obra cuesta 5) y dispara contra el muro antes de avanzar.',
+    plantilla: `# MISIÓN FINAL: EL JEFE. Un muro de rocas en el
+# pasillo, 5 estrellas que MINAR y una obra en la
+# base que cuesta 5 recursos.
+#
+# Usa funciones con parámetros y return, listas y
+# diccionarios, disparar(), construir() y hablar().
+#
+#   def minar_en(inventario):   # True si minó
+#   def abrir_paso():           # dispara si hay roca
+
+def minar_en(inventario):
+    pass
+
+def abrir_paso():
+    pass
+
+botin = []
+inventario = {"mineral": 0}
+
+# Tu misión va aquí: mina y anota, abre el muro,
+# avanza y construye al llegar. Termina con hablar().
+`,
+    solucion: `def minar_en(inventario):
+    if hay_estrella():
+        inventario.append(minar())
+        return True
+    return False
+
+def abrir_paso():
+    if hay_roca():
+        disparar()
+
+botin = []
+inventario = {"mineral": 0}
+while not hay_meta():
+    if minar_en(botin):
+        inventario["mineral"] += 1
+    abrir_paso()
+    avanza()
+avanza()
+construir()
+cantidad = inventario["mineral"]
+hablar(f"¡Jefe neutralizado! Minerales anotados: {cantidad}")
+`,
+    nivel: {
+      nave: { x: 1, y: 6, dir: 0 },
+      meta: { x: 13, y: 6 },
+      obra: { x: 13, y: 6, coste: 5 },
+      rocas: [[7, 2], [7, 3], [7, 4], [7, 5], [7, 6], [7, 7], [7, 8], [7, 9], [3, 9], [10, 3], [14, 10]],
+      estrellas: [[2, 6], [4, 6], [6, 6], [9, 6], [11, 6]],
+    },
+    requisito: { construido: true, estrellasRecogidas: 5 },
+    teoria: {
+      titulo: 'Repaso final',
+      texto: 'Todo mezclado: funciones con parámetros y return, listas que se modifican en sitio, diccionarios como libreta de cuenta, f-strings y hablar() para el informe, y construir() para la obra (se paga con los recursos del HUD: mina las 5 estrellas antes de construir).',
+      ejemplo: `def minar_en(caja):
+    caja.append([2, 6])
+    return len(caja)
+
+caja = []
+print(minar_en(caja))`,
+    },
+  },
 ];
 
 

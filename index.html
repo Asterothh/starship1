@@ -28,6 +28,7 @@
       </div>
     </div>
     <div class="barra-derecha">
+      <button id="btn-misiones" class="btn" title="Ver todas las misiones, estrellas y medallas">🚀 Misiones</button>
       <button id="btn-ayuda" class="btn" title="Ver todas las funciones disponibles">📚 Funciones</button>
       <button id="btn-debug" class="btn-debug" aria-pressed="false"
         title="Progresión normal: pulsa para desbloquear todos los niveles (modo test)">🔒 Progresión normal</button>
@@ -128,6 +129,17 @@
       </div>
       <input id="ayuda-buscar" class="ayuda-buscar" type="search" placeholder="Buscar función…" aria-label="Buscar en la ayuda" autocomplete="off">
       <div id="ayuda-cuerpo" class="ayuda-cuerpo"></div>
+    </div>
+  </div>
+
+  <div id="misiones-overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="misiones-titulo">
+    <div class="overlay-caja misiones-caja">
+      <div class="misiones-cabecera">
+        <h2 id="misiones-titulo">🚀 Misiones</h2>
+        <span id="misiones-total" class="misiones-total">⭐ 0/0 estrellas</span>
+        <button id="misiones-cerrar" class="ayuda-cerrar" aria-label="Cerrar misiones" title="Cerrar">×</button>
+      </div>
+      <div id="misiones-cuerpo" class="misiones-cuerpo"></div>
     </div>
   </div>
 

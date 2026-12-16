@@ -1,11 +1,13 @@
 /* ============================================================
    Intérprete de un subconjunto de Python (educativo)
    Soporta: variables, números, texto, booleanos, listas,
-   diccionarios, aritmética (+ - * / // % **), comparaciones,
-   in / not in, and/or/not, if/elif/else, while, for ... in
-   (range o lista), break/continue, def/return con ámbito local
-   tipo Python (global nombre), print, len, range, int, str,
-   abs, min, max.
+   diccionarios, aritmética (+ - * / // % **), comparaciones
+   (incluidas las encadenadas a < b < c con semántica de
+   Python), in / not in, and/or/not, if/elif/else, while,
+   for ... in (range o lista), break/continue, def/return con
+   ámbito local tipo Python (global nombre), print, len, range,
+   int, str, abs, min, max, f-strings (f"...{expr}...") y
+   lista.append(x).
    ============================================================ */
 'use strict';
 
@@ -19,6 +21,78 @@ class PyError extends Error {
 }
 
 /* ---------------- Tokenizador ---------------- */
+
+/* Lee un f-string completo empezando en la coma de apertura. Devuelve
+   { token, fin }: el token es { tipo: 'FSTRING', partes, linea } y cada
+   parte es texto fijo («texto») o la fuente cruda de una expresión entre
+   «{...}» («expr»), que el parser convertirá después con ParserExpr. */
+function leerFstring(texto, inicio, linea) {
+  const delimitador = texto[inicio];
+  const partes = [];
+  let literal = '';
+  let i = inicio + 1;
+  while (i < texto.length && texto[i] !== delimitador) {
+    const c = texto[i];
+    if (c === '\\' && i + 1 < texto.length) {
+      const esc = texto[i + 1];
+      literal += esc === 'n' ? '\n' : esc === 't' ? '\t' : esc;
+      i += 2;
+      continue;
+    }
+    if (c === '{') {
+      if (literal !== '') { partes.push({ tipo: 'texto', valor: literal }); literal = ''; }
+      // Expresión entre llaves: se copia cruda (contando «{» anidadas y
+      // saltando las cadenas de texto que pueda llevar dentro).
+      let profundidad = 1;
+      let j = i + 1;
+      let fuente = '';
+      while (j < texto.length && profundidad > 0) {
+        const ch = texto[j];
+        if (ch === '{') { profundidad++; fuente += ch; j++; continue; }
+        if (ch === '}') {
+          profundidad--;
+          if (profundidad === 0) { j++; break; }
+          fuente += ch; j++; continue;
+        }
+        if (ch === '"' || ch === "'") {
+          fuente += ch; j++;
+          while (j < texto.length && texto[j] !== ch) {
+            if (texto[j] === '\\' && j + 1 < texto.length) {
+              fuente += texto[j] + texto[j + 1]; j += 2; continue;
+            }
+            fuente += texto[j]; j++;
+          }
+          if (j >= texto.length) {
+            throw new PyError(
+              'F-string: falta cerrar «}» de la expresión {…} (¿comillas de texto sin cerrar dentro?)',
+              linea
+            );
+          }
+          fuente += texto[j]; j++;
+          continue;
+        }
+        fuente += ch; j++;
+      }
+      if (profundidad > 0) {
+        throw new PyError('F-string: falta cerrar «}» en una expresión {…}', linea);
+      }
+      if (fuente.trim() === '') {
+        throw new PyError(
+          'F-string: «{}» vacío. Escribe la expresión a mostrar entre llaves, p. ej. f"{nombre}"',
+          linea
+        );
+      }
+      partes.push({ tipo: 'expr', fuente, linea });
+      i = j;
+      continue;
+    }
+    literal += c;
+    i++;
+  }
+  if (i >= texto.length) throw new PyError('Cadena de texto sin cerrar', linea);
+  if (literal !== '') partes.push({ tipo: 'texto', valor: literal });
+  return { token: { tipo: 'FSTRING', partes, linea }, fin: i + 1 };
+}
 
 function tokenize(texto, linea) {
   const tokens = [];
@@ -63,12 +137,14 @@ function tokenize(texto, linea) {
       let j = i;
       while (j < texto.length && /[A-Za-z0-9_]/.test(texto[j])) j++;
       const nombre = texto.slice(i, j);
-      // f-strings: la palabra «f» pegada a una cadena de texto.
+      // f-strings: la palabra «f» pegada a una cadena de texto. Se lee
+      // completa aquí (texto fijo + fuentes de expresión); las fuentes se
+      // parsean en primario() reutilizando tokenize y ParserExpr.
       if (nombre === 'f' && (texto[j] === '"' || texto[j] === "'")) {
-        throw new PyError(
-          'Órbita Py no admite f-strings. Usa print("Hola " + nombre) para unir textos y valores',
-          linea
-        );
+        const fstring = leerFstring(texto, j, linea);
+        tokens.push(fstring.token);
+        i = fstring.fin;
+        continue;
       }
       tokens.push({ tipo: 'NOMBRE', valor: nombre, linea });
       i = j;
@@ -90,9 +166,9 @@ function tokenize(texto, linea) {
       continue;
     }
 
-    // Punto: este intérprete no tiene atributos ni métodos. Si el punto
-    // sigue a un nombre o a un texto, es una llamada tipo lista.append(x)
-    // → mensaje didáctico en vez del genérico «carácter inesperado».
+    // Punto tras nombre o texto: solo se admite lista.append(x). En ese
+    // caso se emiten «.» y «append» como tokens y el parser los consume en
+    // sufijo(); cualquier otro método conserva el mensaje didáctico.
     if (c === '.') {
       const anterior = tokens[tokens.length - 1];
       if (anterior && (anterior.tipo === 'NOMBRE' || anterior.tipo === 'CADENA')) {
@@ -100,11 +176,17 @@ function tokenize(texto, linea) {
         while (j < texto.length && /[A-Za-z0-9_]/.test(texto[j])) j++;
         const metodo = texto.slice(i + 1, j);
         if (metodo) {
+          if (metodo === 'append') {
+            tokens.push({ tipo: 'OP', valor: '.', linea });
+            tokens.push({ tipo: 'NOMBRE', valor: 'append', linea });
+            i = j;
+            continue;
+          }
           const ejemplo = anterior.tipo === 'NOMBRE'
             ? `${anterior.valor}.${metodo}()`
             : `texto.${metodo}()`;
           throw new PyError(
-            `Órbita Py no tiene métodos como ${ejemplo}. Para listas usa: lista = lista + [nuevo]. Para textos usa len(texto) y rangos.`,
+            `Órbita Py no tiene métodos como ${ejemplo}. Las listas solo admiten append(): usa lista.append(x).`,
             linea
           );
         }
@@ -118,6 +200,9 @@ function tokenize(texto, linea) {
 }
 
 /* ---------------- Parser de expresiones ---------------- */
+
+/* Operadores de comparación (los mismos que admite una cadena encadenada). */
+const OPS_COMPARACION = ['==', '!=', '<=', '>=', '<', '>'];
 
 class ParserExpr {
   constructor(tokens, linea) {
@@ -173,7 +258,7 @@ class ParserExpr {
   }
   comparacion() {
     let izq = this.suma();
-    const t = this.actual();
+    let t = this.actual();
     // «in» / «not in» (lista, texto y diccionario)
     if (t && t.tipo === 'NOMBRE' && t.valor === 'in') {
       this.pos++;
@@ -184,19 +269,27 @@ class ParserExpr {
       this.pos += 2;
       return { tipo: 'in', negado: true, izq, der: this.suma(), linea: this.linea };
     }
-    if (t && t.tipo === 'OP' && ['==', '!=', '<=', '>=', '<', '>'].includes(t.valor)) {
-      this.pos++;
-      const der = this.suma();
-      // Comparaciones encadenadas (a < b < c): no se admiten; mejor un
-      // mensaje didáctico que un error críptico posterior.
-      const t2 = this.actual();
-      if (t2 && t2.tipo === 'OP' && ['==', '!=', '<=', '>=', '<', '>'].includes(t2.valor)) {
-        throw new PyError(
-          'Órbita Py no admite comparaciones encadenadas como a < b < c. Usa (a < b) and (b < c).',
-          this.linea
-        );
+    if (t && t.tipo === 'OP' && OPS_COMPARACION.includes(t.valor)) {
+      // Comparaciones (simples o encadenadas): se acumula la cadena
+      // «a op1 b op2 c …» con la semántica de Python (el intérprete evalúa
+      // cada operando una sola vez, con cortocircuito; ver caso cadenaComp).
+      const ops = [];
+      const vals = [izq];
+      for (;;) {
+        ops.push(t.valor);
+        this.pos++;
+        vals.push(this.suma());
+        const sig = this.actual();
+        if (sig && sig.tipo === 'OP' && OPS_COMPARACION.includes(sig.valor)) {
+          t = sig;
+          continue;
+        }
+        break;
       }
-      return { tipo: 'comparacion', op: t.valor, izq, der, linea: this.linea };
+      if (ops.length === 1) {
+        return { tipo: 'comparacion', op: ops[0], izq: vals[0], der: vals[1], linea: this.linea };
+      }
+      return { tipo: 'cadenaComp', ops, vals, linea: this.linea };
     }
     return izq;
   }
@@ -232,6 +325,12 @@ class ParserExpr {
     if (this.comer('**')) return { tipo: 'binario', op: '**', izq: base, der: this.unario(), linea: this.linea };
     return base;
   }
+  esPuntoAppend() {
+    const t = this.actual();
+    const sig = this.tokens[this.pos + 1];
+    return !!(t && t.tipo === 'OP' && t.valor === '.' &&
+              sig && sig.tipo === 'NOMBRE' && sig.valor === 'append');
+  }
   sufijo() {
     let expr = this.primario();
     for (;;) {
@@ -250,6 +349,21 @@ class ParserExpr {
         const idx = this.or();
         this.esperar(']', 'un cierre «]»');
         expr = { tipo: 'indice', obj: expr, idx, linea: this.linea };
+      } else if (this.esPuntoAppend()) {
+        // lista.append(x): único método admitido (el tokenizer solo deja
+        // pasar «append»; el resto lanzó su error didáctico al tokenizar).
+        this.pos += 2; // «.» y «append»
+        this.esperar('(', 'un paréntesis «(» después de «append»');
+        const args = [];
+        if (!this.comer(')')) {
+          for (;;) {
+            args.push(this.or());
+            if (this.comer(',')) { if (this.comer(')')) break; continue; }
+            this.esperar(')', 'un cierre «)»');
+            break;
+          }
+        }
+        expr = { tipo: 'metodo', obj: expr, metodo: 'append', args, linea: this.linea };
       } else break;
     }
     return expr;
@@ -259,6 +373,20 @@ class ParserExpr {
     if (!t) throw new PyError('La expresión termina antes de tiempo', this.linea);
     if (t.tipo === 'NUMERO') { this.pos++; return { tipo: 'numero', v: t.valor }; }
     if (t.tipo === 'CADENA') { this.pos++; return { tipo: 'cadena', v: t.valor }; }
+    if (t.tipo === 'FSTRING') {
+      this.pos++;
+      // Cada parte «expr» trae la fuente cruda que leyó el tokenizer: se
+      // re-tokeniza y se parsea con ParserExpr (los errores llevan la
+      // línea del f-string).
+      return {
+        tipo: 'fstring',
+        partes: t.partes.map((p) =>
+          p.tipo === 'expr'
+            ? { tipo: 'expr', expr: parsearExprFuente(p.fuente, p.linea) }
+            : p
+        ),
+      };
+    }
     if (t.tipo === 'NOMBRE') {
       if (t.valor === 'True') { this.pos++; return { tipo: 'booleano', v: true }; }
       if (t.valor === 'False') { this.pos++; return { tipo: 'booleano', v: false }; }
@@ -303,6 +431,17 @@ class ParserExpr {
     }
     throw new PyError(`No esperaba «${t.valor}» aquí`, this.linea);
   }
+}
+
+/* Convierte la fuente cruda de una expresión de f-string en un nodo del
+   AST: reutiliza tokenize y ParserExpr; los errores conservan la línea
+   del f-string (p. ej. un método con punto dentro de «{...}»). */
+function parsearExprFuente(fuente, linea) {
+  const tokens = tokenize(fuente, linea);
+  const px = new ParserExpr(tokens, linea);
+  const expr = px.or();
+  px.fin();
+  return expr;
 }
 
 /* ---------------- Parser de sentencias (basado en líneas) ---------------- */
@@ -933,6 +1072,26 @@ class Interprete {
     throw new PyError(`Operador desconocido: ${op}`, linea);
   }
 
+  /* Una comparación simple: «==»/«!=» por valor (igualValor); el resto
+     exige el mismo tipo number/string que antes. */
+  compararValor(op, a, b, linea) {
+    switch (op) {
+      case '==': return igualValor(a, b);
+      case '!=': return !igualValor(a, b);
+    }
+    const mismoTipo = (typeof a === typeof b) && (typeof a === 'number' || typeof a === 'string');
+    if (!mismoTipo) {
+      throw new PyError(`No se pueden comparar ${nombreTipo(a)} con ${nombreTipo(b)} con «${op}»`, linea);
+    }
+    switch (op) {
+      case '<': return a < b;
+      case '>': return a > b;
+      case '<=': return a <= b;
+      case '>=': return a >= b;
+    }
+    throw new PyError('Comparación desconocida', linea);
+  }
+
   evaluar(n, entorno) {
     switch (n.tipo) {
       case 'numero': return n.v;
@@ -972,21 +1131,31 @@ class Interprete {
       case 'comparacion': {
         const a = this.evaluar(n.izq, entorno);
         const b = this.evaluar(n.der, entorno);
-        switch (n.op) {
-          case '==': return igualValor(a, b);
-          case '!=': return !igualValor(a, b);
+        return this.compararValor(n.op, a, b, n.linea);
+      }
+
+      /* Cadena encadenada (a < b < c): semántica de Python equivale a
+         (a < b) and (b < c), pero cada operando se evalúa UNA sola vez y
+         con cortocircuito: si una comparación falla, la cadena es False y
+         los operandos siguientes ni se evalúan. */
+      case 'cadenaComp': {
+        let anterior = this.evaluar(n.vals[0], entorno);
+        for (let i = 0; i < n.ops.length; i++) {
+          const sig = this.evaluar(n.vals[i + 1], entorno);
+          if (!this.compararValor(n.ops[i], anterior, sig, n.linea)) return false;
+          anterior = sig;
         }
-        const mismoTipo = (typeof a === typeof b) && (typeof a === 'number' || typeof a === 'string');
-        if (!mismoTipo) {
-          throw new PyError(`No se pueden comparar ${nombreTipo(a)} con ${nombreTipo(b)} con «${n.op}»`, n.linea);
+        return true;
+      }
+
+      /* f-string: une textos fijos y valores formateados como print. */
+      case 'fstring': {
+        let texto = '';
+        for (const p of n.partes) {
+          if (p.tipo === 'texto') texto += p.valor;
+          else texto += formatear(this.evaluar(p.expr, entorno));
         }
-        switch (n.op) {
-          case '<': return a < b;
-          case '>': return a > b;
-          case '<=': return a <= b;
-          case '>=': return a >= b;
-        }
-        throw new PyError('Comparación desconocida', n.linea);
+        return texto;
       }
 
       case 'binario':
@@ -1065,6 +1234,52 @@ class Interprete {
         if (fn && fn.nativo) return fn.fn(args, n.linea);
         if (fn && fn.esFuncion) return this.llamarFuncion(fn, args, n.linea);
         throw new PyError(`${formatear(fn)} no se puede llamar como función`, n.linea);
+      }
+
+      /* lista.append(x): único método admitido. Añade el argumento al final
+         de la lista (in situ) y devuelve None, como en Python. */
+      case 'metodo': {
+        let obj = null;
+        let nombre = null;
+        if (n.obj.tipo === 'variable') {
+          nombre = n.obj.n;
+          if (entorno.localNames && entorno.localNames.has(nombre) && !entorno.vars.has(nombre)) {
+            throw new PyError(
+              `«${nombre}» es local a ${entorno.funcNombre}() y todavía no tiene valor; usa global o pásalo como parámetro`,
+              n.linea
+            );
+          }
+          obj = entornoGet(entorno, nombre);
+          if (obj === undefined) {
+            throw new PyError(
+              `append() solo funciona en listas: la variable «${nombre}» no existe. ¿La has definido antes?`,
+              n.linea
+            );
+          }
+        } else {
+          obj = this.evaluar(n.obj, entorno);
+        }
+        if (!Array.isArray(obj)) {
+          const quien = nombre !== null ? `«${nombre}»` : 'ese valor';
+          throw new PyError(
+            `append() solo funciona en listas: ${quien} es ${nombreTipo(obj)}, no una lista. Usa lista.append(valor)`,
+            n.linea
+          );
+        }
+        if (n.args.length === 0) {
+          throw new PyError(
+            'append() necesita 1 argumento: el valor a añadir al final de la lista',
+            n.linea
+          );
+        }
+        if (n.args.length > 1) {
+          throw new PyError(
+            `append() admite un único argumento y recibió ${n.args.length}`,
+            n.linea
+          );
+        }
+        obj.push(this.evaluar(n.args[0], entorno));
+        return null; // append devuelve None
       }
     }
     throw new PyError('Expresión no reconocida', n.linea);

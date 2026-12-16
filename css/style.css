@@ -267,6 +267,20 @@ code {
   border-color: rgba(255, 200, 87, 0.35);
 }
 
+.chip--cap-3::before {
+  content: 'Listas';
+  color: var(--verde);
+  background: rgba(93, 255, 154, 0.08);
+  border-color: rgba(93, 255, 154, 0.35);
+}
+
+.chip--cap-4::before {
+  content: 'Funciones';
+  color: var(--rojo);
+  background: rgba(255, 93, 115, 0.08);
+  border-color: rgba(255, 93, 115, 0.35);
+}
+
 /* ============================================================
    Rejilla principal
    ============================================================ */
@@ -931,6 +945,111 @@ code {
 .pie p { margin: 0; font-size: 0.75rem; color: var(--tenue); letter-spacing: 0.04em; }
 
 /* ============================================================
+   Modal de misiones (rejilla agrupada por capítulo)
+   ============================================================ */
+
+/* El panel #niveles (chips) sigue siendo la vista compacta; este modal es la
+   vista completa: tarjetas por capítulo con estado (bloqueada / disponible /
+   completada), medalla histórica y mejores estrellas del nivel. */
+
+.misiones-caja {
+  width: min(760px, 100%);
+  max-height: 85vh;
+  overflow: auto;
+  text-align: left;
+  padding: 24px 26px 20px;
+}
+
+.misiones-cabecera {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.misiones-cabecera h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  letter-spacing: 0.06em;
+  color: var(--cian);
+  text-align: left;
+}
+
+/* Contador global de estrellas (suma de las mejores de cada nivel) */
+.misiones-total {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--ambar);
+  background: rgba(255, 200, 87, 0.08);
+  border: 1px solid rgba(255, 200, 87, 0.35);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.misiones-grupo-titulo {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tenue);
+}
+
+.misiones-grupo + .misiones-grupo { margin-top: 18px; }
+
+.misiones-rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 10px;
+}
+
+/* Tarjeta de misión */
+.mision-tarjeta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  text-align: left;
+  font-family: inherit;
+  color: var(--texto);
+  background: var(--panelo);
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+
+.mision-tarjeta:hover:not(:disabled) {
+  border-color: var(--cian);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+}
+
+.mision-tarjeta-num {
+  font-family: var(--mono);
+  font-size: 0.7rem;
+  color: var(--tenue);
+}
+
+.mision-tarjeta.completada .mision-tarjeta-num { color: var(--verde); }
+
+.mision-tarjeta-nombre { font-size: 0.9rem; font-weight: 600; }
+
+.mision-tarjeta-meta { font-size: 0.76rem; color: var(--tenue); }
+
+.mision-tarjeta.completada { border-color: rgba(93, 255, 154, 0.4); }
+
+.mision-tarjeta.actual {
+  border-color: var(--cian);
+  box-shadow: 0 0 14px rgba(53, 224, 255, 0.16);
+}
+
+.mision-tarjeta.bloqueada { opacity: 0.45; cursor: not-allowed; }
+
+/* ============================================================
    Adaptación a pantallas pequeñas
    ============================================================ */
 
@@ -947,6 +1066,9 @@ code {
     position: relative; /* en móvil deja de ser sticky, pero sigue anclando el .hud */
     scroll-margin-top: 14px; /* al ejecutar, el scroll a este panel deja el mismo aire que el gap de la rejilla */
   }
+  .misiones-caja { padding: 18px 16px 14px; }
+  .misiones-cabecera { flex-wrap: wrap; }
+  .misiones-rejilla { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
