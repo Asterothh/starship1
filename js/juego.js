@@ -1359,6 +1359,351 @@ caja = []
 print(minar_en(caja))`,
     },
   },
+  {
+    id: 25,
+    nombre: 'Cartas estelares',
+    concepto: 'Listas anidadas: listas dentro de listas',
+    objetivo: 'Suma todos los valores de la carta con un for anidado, imprime el total con una f-string y vuela hasta la base.',
+    pista: 'El for exterior da cada fila (una lista) y el interior recorre sus valores: for fila in carta: for valor in fila: total += valor.',
+    plantilla: `# CARTAS ESTELARES: la carta es una lista de listas
+# (varias filas, cada una con sus números).
+#
+# Suma todos los valores con un for anidado e
+# imprime el total con una f-string. Después
+# vuela hasta la base.
+
+carta = [[3, 1], [4, 2], [0, 5]]
+
+# Tu bucle anidado va aquí: recorre cada fila y
+# suma sus valores en «total».
+
+total = 0
+
+# Vuela hasta la base y termina.
+`,
+    solucion: `carta = [[3, 1], [4, 2], [0, 5]]
+
+total = 0
+for fila in carta:
+    for valor in fila:
+        total += valor
+print(f"Total de la carta: {total}")
+
+while not hay_meta():
+    avanza()
+avanza()
+print("¡Carta estelar entregada!")
+`,
+    nivel: {
+      nave: { x: 1, y: 5, dir: 0 },
+      meta: { x: 13, y: 5 },
+      rocas: [[5, 2], [10, 8], [3, 9]],
+      estrellas: [[4, 3], [8, 7]],
+    },
+    teoria: {
+      titulo: 'Listas dentro de listas',
+      texto: 'Una lista puede contener otras listas: una carta de filas como [[3, 1], [4, 2]]. Para recorrerla se usan dos for: el exterior da cada fila (una lista) y el interior da cada valor de esa fila. Además puedes leer una posición concreta con carta[0][1]: fila 0, columna 1.',
+      ejemplo: `carta = [[3, 1], [4, 2]]
+
+for fila in carta:
+    for valor in fila:
+        print(valor)
+
+print(carta[0][1])`,
+    },
+  },
+  {
+    id: 26,
+    nombre: 'El sector más brillante',
+    concepto: 'Indexar sublistas y medir con len()',
+    objetivo: 'Encuentra el valor máximo del sector con un bucle (sin usar max()), imprime el tamaño del sector con len() y vuela hasta la base.',
+    pista: 'Guarda sector[0][0] como máximo inicial y recorre todas las filas con un for anidado: si un valor es mayor, sustitúyelo.',
+    plantilla: `# EL SECTOR MÁS BRILLANTE: cada celda del sector
+# brilla con un número. Encuentra el máximo con
+# un bucle (sin max()) e imprime el tamaño.
+
+sector = [[2, 7, 4], [9, 1, 6], [3, 8, 5]]
+
+# Tu bucle va aquí: compara cada valor con el
+# máximo actual y guárdalo cuando sea mayor.
+
+mejor = sector[0][0]
+
+# Imprime el máximo y el tamaño del sector con
+# len(), y luego vuela hasta la base.
+`,
+    solucion: `sector = [[2, 7, 4], [9, 1, 6], [3, 8, 5]]
+
+mejor = sector[0][0]
+for fila in sector:
+    for valor in fila:
+        if valor > mejor:
+            mejor = valor
+print(f"Lo más brillante vale {mejor}")
+
+print(f"Sector de {len(sector)} filas y {len(sector[0])} columnas")
+
+while not hay_meta():
+    avanza()
+avanza()
+`,
+    nivel: {
+      nave: { x: 1, y: 3, dir: 0 },
+      meta: { x: 13, y: 3 },
+      rocas: [[6, 1], [11, 6], [4, 8]],
+      estrellas: [[9, 1], [3, 6]],
+    },
+    teoria: {
+      titulo: 'Leer posiciones concretas',
+      texto: 'Los corchetes leen una posición exacta: sector[0] es la primera fila (una lista entera) y sector[0][1] el segundo valor de esa fila. len() mide cualquier lista, también una fila concreta: len(sector[0]) cuenta sus columnas.',
+      ejemplo: `sector = [[2, 7, 4], [9, 1, 6]]
+
+print(sector[0])
+print(sector[0][1])
+print(len(sector))
+print(len(sector[0]))`,
+    },
+  },
+  {
+    id: 27,
+    nombre: 'Inventario dual',
+    concepto: 'Dicts con listas de valores',
+    objetivo: 'Recorre el diccionario bodega con for, cuenta las unidades de cada clave con len(), súmalas todas, comprueba si el oro está guardado y vuela hasta la base.',
+    pista: 'for clave in bodega recorre las claves del diccionario; con bodega[clave] accedes a su lista de unidades.',
+    plantilla: `# INVENTARIO DUAL: la bodega es un diccionario
+# donde cada clave apunta a una lista de unidades.
+#
+# Recorre las claves con «for clave in bodega»,
+# cuenta las unidades de cada una con len(),
+# súmalas y comprueba si el oro está guardado.
+
+bodega = {"hierro": [4, 7, 2], "oro": [9, 3]}
+
+# Tu bucle va aquí: recorre las claves, suma las
+# unidades de cada lista y verifica el oro.
+
+total = 0
+`,
+    solucion: `bodega = {"hierro": [4, 7, 2], "oro": [9, 3]}
+
+total = 0
+for clave in bodega:
+    print(f"{clave}: {len(bodega[clave])} unidades")
+    for unidad in bodega[clave]:
+        total += unidad
+print(f"Total inventariado: {total}")
+
+if "oro" in bodega:
+    print("El oro está en la bodega")
+
+while not hay_meta():
+    avanza()
+avanza()
+`,
+    nivel: {
+      nave: { x: 1, y: 7, dir: 0 },
+      meta: { x: 13, y: 7 },
+      rocas: [[5, 5], [10, 9], [3, 3]],
+      estrellas: [[6, 9], [12, 4]],
+    },
+    teoria: {
+      titulo: 'Dicts con listas de valores',
+      texto: 'Los valores de un diccionario pueden ser listas: bodega["oro"] te da la lista de oro. Un for sobre el diccionario recorre sus claves y con bodega[clave] accedes a la lista de esa clave. in comprueba si una clave existe.',
+      ejemplo: `bodega = {"hierro": [4, 7], "oro": [9]}
+
+for clave in bodega:
+    print(clave, len(bodega[clave]))
+
+print("oro" in bodega)`,
+    },
+  },
+  {
+    id: 28,
+    nombre: 'Búsqueda en la carta',
+    concepto: 'Recorrer con índices: range(len(...))',
+    objetivo: 'Encuentra dónde está el valor 9 en la carta con un doble bucle de índices e imprime su posición (fila, columna). Después vuela hasta la base.',
+    pista: 'for i in range(len(carta)) numera las filas y for j in range(len(carta[i])) las columnas: carta[i][j] es el valor de la fila i y la columna j.',
+    plantilla: `# BÚSQUEDA EN LA CARTA: la carta es una lista de
+# listas y quieres saber dónde está un valor.
+#
+# Recorre las filas con range(len(carta)) y las
+# columnas con range(len(carta[i])), compara y
+# imprime la posición (fila, columna).
+
+carta = [[3, 1], [4, 9], [0, 5]]
+
+objetivo = 9
+
+# Tu búsqueda va aquí: doble bucle con i y j,
+# compara carta[i][j] con objetivo e imprime
+# la posición cuando coincida.
+`,
+    solucion: `carta = [[3, 1], [4, 9], [0, 5]]
+
+objetivo = 9
+encontrada = False
+
+for i in range(len(carta)):
+    for j in range(len(carta[i])):
+        if carta[i][j] == objetivo:
+            print(f"Encontrado en fila {i}, columna {j}")
+            encontrada = True
+
+if not encontrada:
+    print("No estaba en la carta")
+
+while not hay_meta():
+    avanza()
+avanza()
+`,
+    nivel: {
+      nave: { x: 1, y: 4, dir: 0 },
+      meta: { x: 13, y: 4 },
+      rocas: [[7, 2], [11, 8], [4, 9]],
+      estrellas: [[5, 1], [9, 7]],
+    },
+    teoria: {
+      titulo: 'Recorrer con índices',
+      texto: 'Con range(len(carta)) numeras las filas desde 0 y carta[i] lee la fila i; un segundo bucle con j recorre las columnas, así carta[i][j] es el valor de la fila i y la columna j. Comparando con == encuentras cualquier valor y sabes exactamente dónde está.',
+      ejemplo: `carta = [[3, 1], [4, 9]]
+
+for i in range(len(carta)):
+    for j in range(len(carta[i])):
+        if carta[i][j] == 9:
+            print(f"Fila {i}, columna {j}")`,
+    },
+  },
+  {
+    id: 29,
+    nombre: 'Recuento por fila',
+    concepto: 'Comparaciones encadenadas sobre listas anidadas',
+    objetivo: 'Cuenta cuántas filas de medidas tienen sus dos valores en el rango 3..8 con comparaciones encadenadas, imprime el resultado y vuela hasta la base.',
+    pista: 'Comprueba cada fila con 3 <= fila[0] <= 8 and 3 <= fila[1] <= 8 y suma una «bonita» cada vez que se cumplan las dos condiciones.',
+    plantilla: `# RECUENTO POR FILA: cada fila de medidas tiene
+# dos valores y quieres saber cuántas filas
+# tienen sus dos números en el rango 3..8.
+#
+# Usa comparaciones encadenadas 3 <= valor <= 8
+# unidas con and, y suma las filas que pasen.
+
+medidas = [[4, 7], [2, 9], [8, 1], [5, 6]]
+
+# Tu recuento va aquí: recorre las filas,
+# comprueba las dos condiciones encadenadas y
+# suma las que cumplan.
+
+bonitas = 0
+`,
+    solucion: `medidas = [[4, 7], [2, 9], [8, 1], [5, 6]]
+
+bonitas = 0
+for fila in medidas:
+    if 3 <= fila[0] <= 8 and 3 <= fila[1] <= 8:
+        bonitas += 1
+print(f"Filas dentro de rango: {bonitas}")
+
+while not hay_meta():
+    avanza()
+avanza()
+`,
+    nivel: {
+      nave: { x: 1, y: 6, dir: 0 },
+      meta: { x: 13, y: 6 },
+      rocas: [[6, 3], [10, 9], [2, 10]],
+      estrellas: [[8, 2], [4, 8]],
+    },
+    teoria: {
+      titulo: 'Comparaciones encadenadas sobre filas',
+      texto: 'Puedes escribir condiciones matemáticas en una sola línea: 3 <= valor <= 8 significa «valor vale entre 3 y 8, ambos incluidos». Únelas con and para exigir dos condiciones a la vez y contar cuántas filas de una lista anidada las cumplen.',
+      ejemplo: `medidas = [[4, 7], [2, 9]]
+
+bonitas = 0
+for fila in medidas:
+    if 3 <= fila[0] <= 8 and 3 <= fila[1] <= 8:
+        bonitas += 1
+
+print(bonitas)`,
+    },
+  },
+  {
+    id: 30,
+    nombre: 'Misión final: la carta maestra',
+    concepto: 'Repaso final: anidados + funciones + obra',
+    objetivo: 'Abre el muro con disparar(), mina las 4 estrellas anotándolas en una lista, construye la obra que cuesta 4 y suma la carta maestra con una función. Termina con hablar().',
+    pista: 'minar_en(cofre) mina la estrella de delante y la anota con append(); sumar_fila(fila) suma una fila. Mina las 4 estrellas (la obra cuesta 4) y dispara contra el muro antes de avanzar.',
+    plantilla: `# MISIÓN FINAL: LA CARTA MAESTRA. Un muro de rocas
+# en el pasillo, 4 estrellas que MINAR y una obra
+# en la base que cuesta 4 recursos.
+#
+# Usa funciones, listas anidadas, disparar(),
+# construir() y hablar().
+#
+#   def sumar_fila(fila):   # suma una fila
+#   def minar_en(cofre):    # True si minó
+
+def sumar_fila(fila):
+    pass
+
+def minar_en(cofre):
+    pass
+
+carta = [[3, 1], [4, 2], [0, 5]]
+
+cofre = []
+
+# Tu misión va aquí: mina y anota, abre el muro,
+# avanza, construye y suma la carta al final.
+# Termina con hablar().
+`,
+    solucion: `def sumar_fila(fila):
+    total = 0
+    for valor in fila:
+        total += valor
+    return total
+
+def minar_en(cofre):
+    if hay_estrella():
+        cofre.append(minar())
+        return True
+    return False
+
+carta = [[3, 1], [4, 2], [0, 5]]
+
+cofre = []
+while not hay_meta():
+    minar_en(cofre)
+    if hay_roca():
+        disparar()
+    avanza()
+avanza()
+construir()
+
+total = 0
+for fila in carta:
+    total += sumar_fila(fila)
+hablar(f"¡Carta maestra sellada! Total: {total}, estrellas minadas: {len(cofre)}")
+`,
+    nivel: {
+      nave: { x: 1, y: 6, dir: 0 },
+      meta: { x: 13, y: 6 },
+      obra: { x: 13, y: 6, coste: 4 },
+      rocas: [[7, 4], [7, 5], [7, 6], [7, 7], [7, 8], [3, 2], [10, 9], [2, 9]],
+      estrellas: [[2, 6], [4, 6], [6, 6], [9, 6], [10, 2], [12, 9]],
+    },
+    requisito: { construido: true, estrellasRecogidas: 4 },
+    teoria: {
+      titulo: 'Repaso: datos anidados y funciones',
+      texto: 'Todo mezclado: funciones que reciben una fila de la lista anidada, bucles que suman, minar() para pagar la obra con las estrellas minadas y hablar() para el informe final. Recuerda: las estructuras anidadas se leen (carta[i][j], bodega["clave"]) pero solo las listas se modifican con append().',
+      ejemplo: `def sumar_fila(fila):
+    total = 0
+    for valor in fila:
+        total += valor
+    return total
+
+carta = [[3, 1], [4, 2]]
+print(sumar_fila(carta[0]))`,
+    },
+  },
 ];
 
 

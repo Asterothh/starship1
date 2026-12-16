@@ -39,6 +39,12 @@ function leerFstring(texto, inicio, linea) {
       i += 2;
       continue;
     }
+    if ((c === '{' && texto[i + 1] === '{') || (c === '}' && texto[i + 1] === '}')) {
+      throw new PyError(
+        'F-string: dentro de f"…" las llaves {…} son expresiones y esta versión no admite llaves literales dobladas «{{»/«}}». Para mostrar una llave usa una variable.',
+        linea
+      );
+    }
     if (c === '{') {
       if (literal !== '') { partes.push({ tipo: 'texto', valor: literal }); literal = ''; }
       // Expresión entre llaves: se copia cruda (contando «{» anidadas y

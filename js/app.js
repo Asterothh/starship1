@@ -239,9 +239,9 @@ function registrarVictoria(idNivel, recogidas, total) {
 }
 
 /* Capítulo de un nivel: niveles 0-5 → capítulo 1, 6-11 → capítulo 2,
-   12-17 → capítulo 3, 18-23 → capítulo 4.
+   12-17 → capítulo 3, 18-23 → capítulo 4, 24 en adelante → capítulo 5.
    Fuente única de verdad compartida por los chips y el panel de ayuda. */
-function capituloDeNivel(i) { return i < 6 ? 1 : i < 12 ? 2 : i < 18 ? 3 : 4; }
+function capituloDeNivel(i) { return i < 6 ? 1 : i < 12 ? 2 : i < 18 ? 3 : i < 24 ? 4 : 5; }
 
 function construirPestanas() {
   contNiveles.innerHTML = '';
@@ -606,6 +606,14 @@ const AYUDA = [
       { firma: 'def volar(pasos):', cap: 4, ejemplo: 'def volar(pasos):\n    for i in range(pasos):\n        avanza()\n\nvolar(4)', desc: 'Función con parámetros: dentro, pasos vale lo que pases al llamarla; así una secuencia se reutiliza con distintos tamaños.' },
       { firma: 'return valor', cap: 4, ejemplo: 'def doble(n):\n    return n * 2\n\nprint(doble(21))', desc: 'Devuelve un valor a quien llamó a la función: se guarda en una variable y se usa, por ejemplo, en una f-string.' }
     ]
+  },
+  {
+    titulo: 'Cartas estelares',
+    entradas: [
+      { firma: 'lista[i][j]', cap: 5, ejemplo: 'carta = [[3, 1], [4, 9]]\nprint(carta[0])\nprint(carta[1][0])', desc: 'Listas anidadas: lista[i] es la fila i (otra lista) y lista[i][j] es su valor j. Así se leen datos dentro de datos, casilla a casilla.' },
+      { firma: 'bodega["oro"][0]', cap: 5, ejemplo: 'bodega = {"oro": [9, 3]}\nprint(bodega["oro"])\nprint(len(bodega["oro"]))', desc: 'Un diccionario puede guardar listas: bodega["oro"] es la lista de oro y su primer valor es bodega["oro"][0]. Un for sobre el diccionario recorre sus claves.' },
+      { firma: 'for fila in cartas:', cap: 5, ejemplo: 'cartas = [[3, 1], [4, 9]]\nfor fila in cartas:\n    for valor in fila:\n        print(valor)', desc: 'Bucles anidados: el for exterior da cada fila de la lista de listas y el interior recorre sus valores uno a uno.' }
+    ]
   }
 ];
 
@@ -695,7 +703,7 @@ function ocultarAyuda() {
 
 const misionesOverlay = $('#misiones-overlay');
 
-const TITULOS_CAPITULO = { 1: 'Capítulo 1 · Piloto', 2: 'Capítulo 2 · Ingenieros', 3: 'Capítulo 3 · Listas y dicts', 4: 'Capítulo 4 · Funciones' };
+const TITULOS_CAPITULO = { 1: 'Capítulo 1 · Piloto', 2: 'Capítulo 2 · Ingenieros', 3: 'Capítulo 3 · Listas y dicts', 4: 'Capítulo 4 · Funciones', 5: 'Capítulo 5 · Cartas estelares' };
 
 function construirMisiones() {
   const cuerpo = $('#misiones-cuerpo');
@@ -710,7 +718,7 @@ function construirMisiones() {
     logradas += Math.min(Number(estrellas[nv.id]) || 0, tot);
   });
   $('#misiones-total').textContent = `⭐ ${logradas}/${totalEstrellas} estrellas`;
-  [1, 2, 3, 4].forEach((cap) => {
+  [1, 2, 3, 4, 5].forEach((cap) => {
     const grupo = document.createElement('section');
     grupo.className = 'misiones-grupo';
     const titulo = document.createElement('h3');
@@ -743,7 +751,8 @@ function construirMisiones() {
       const meta = document.createElement('span');
       meta.className = 'mision-tarjeta-meta';
       let metaTxt = !desbloqueado ? '🔒 Bloqueada' : (superado ? '✅ Completada' : '▸ Disponible');
-      if (med) metaTxt += ' ' + MEDALLAS[med];
+      const emoji = MEDALLAS[med];
+      if (emoji) metaTxt += ' ' + emoji;
       if (est > 0) metaTxt += ` ⭐ ${est}/${tot}`;
       meta.textContent = metaTxt;
       tarjeta.appendChild(num);
@@ -1541,9 +1550,23 @@ function pararAnimacion() {
    inicial del nivel (nave al inicio, estrellas/rocas originales, HUD a 0).
    No reinicia la simulación: la próxima ejecución crea una Simulacion nueva
    desde cero (ejecutar() reasigna estado.vis e estado.visInicio en cada run). */
+/* Copia estructural independiente de un snapshot de vis (objetos y Sets nuevos):
+   garantiza que estado.vis y estado.visInicio NUNCA compartan el mismo objeto. */
+function clonarVis(v) {
+  return {
+    nave: { ...v.nave },
+    rocas: new Set(v.rocas),
+    estrellas: new Set(v.estrellas),
+    meta: { ...v.meta },
+    obra: v.obra ? { ...v.obra } : null,
+    construido: v.construido,
+    recursos: v.recursos,
+  };
+}
+
 function restaurarInicio() {
   if (!estado.visInicio) return;
-  estado.vis = estado.visInicio;
+  estado.vis = clonarVis(estado.visInicio);
   estado.efectos = [];
   actualizarHud();
   dibujar();

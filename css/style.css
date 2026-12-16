@@ -11,6 +11,7 @@
   --ambar: #ffc857;
   --verde: #5dff9a;
   --rojo: #ff5d73;
+  --violeta: #b48bff;
   --texto: #d3e6f7;
   --tenue: #7e94ae;
   --mono: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace;
@@ -279,6 +280,13 @@ code {
   color: var(--rojo);
   background: rgba(255, 93, 115, 0.08);
   border-color: rgba(255, 93, 115, 0.35);
+}
+
+.chip--cap-5::before {
+  content: 'Cartas';
+  color: var(--violeta);
+  background: rgba(180, 139, 255, 0.08);
+  border-color: rgba(180, 139, 255, 0.35);
 }
 
 /* ============================================================
