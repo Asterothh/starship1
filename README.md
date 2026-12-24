@@ -3,8 +3,11 @@
 **Órbita Py** es un juego web educativo para aprender Python pilotando una
 nave espacial. Escribes código Python en el editor, lo ejecutas y la nave
 avanza, gira, dispara, mina mineral y construye: cada nivel es un desafío
-resuelto con código. Hay 12 niveles repartidos en dos capítulos, con
-plantillas, pistas y soluciones oficiales.
+resuelto con código. Hay 30 niveles repartidos en cinco capítulos uniformes
+(6/6/6/6/6), con plantillas, pistas y soluciones oficiales. La progresión
+es: secuencias → bucles `for` → `while` con sensores → `if` con disparos →
+funciones → misión final → listas y dicts → funciones → repaso final →
+estructuras anidadas y cartas estelares.
 
 No necesita instalación: HTML, CSS y JavaScript planos, sin build ni
 dependencias.
@@ -25,8 +28,8 @@ dependencias.
 Requiere Node.js (sin `npm install`, son scripts planos):
 
 ```bash
-node test/solucion_test.js   # 84 pruebas: intérprete, niveles y mecánica
-node test/ui_test.js         # 53 pruebas de humo de la interfaz
+node test/solucion_test.js   # 203 pruebas: intérprete, niveles y mecánica
+node test/ui_test.js         # 86 pruebas de humo de la interfaz
 ```
 
 Cada suite imprime el resultado y sale con código 1 si algo falla.
@@ -38,10 +41,15 @@ Tres scripts planos que `index.html` carga en este orden (sin módulos ES):
 1. `js/interprete.js` — intérprete propio de Python (tokenizer, parser y
    evaluador). Sus errores son mensajes en español con número de línea.
 2. `js/juego.js` — la simulación: `Simulacion`, la API del juego en español
-   (`avanza()`, `gira_izquierda()`, `hay_roca()`, `minar()`…), los 12
-   niveles (`NIVELES`) con plantilla, pista y solución.
-3. `js/app.js` — la interfaz: editor, canvas, animación, panel de ayuda,
-   autocompletado, HUD de mineral y progreso en `localStorage`.
+   (`avanza()`, `gira_izquierda()`, `gira_derecha()`, `hay_roca()`,
+   `hay_estrella()`, `hay_meta()`, `disparar()`, `dirigimiento()`,
+   `posicion()`, `minar()`, `construir()`, `hablar()`, `tipo()`), los 30
+   niveles (`NIVELES`) con plantilla, pista y solución, más `obra` y
+   `requisito` por nivel.
+3. `js/app.js` — la interfaz: editor, canvas, animación, panel de ayuda con
+   buscador, autocompletado, HUD de mineral, modal «Misiones» con medallas y
+   estrellas, tutorial de arranque, borradores por nivel y progreso en
+   `localStorage`.
 
 `js/app.js` usa los globals de los otros dos. Los dos primeros llevan una
 guarda `typeof module !== 'undefined'` para poder cargarse también con
@@ -57,15 +65,39 @@ El intérprete cubre un subconjunto didáctico de Python 3:
 - Funciones: `def`, parámetros, `return` y `global`.
 - Listas y dicts: índices negativos, `len()`, `in` / `not in`, asignación
   por índice, literales y operadores compuestos (`+= -= *= /=`).
-- `print`, conversiones `int() / float() / str() / bool()` y `type()`.
+- `print` y conversiones `int() / float() / str()`.
+- `lista.append(x)` (único método con punto admitido; modifica la lista en
+  sitio y devuelve `None`).
+- f-strings `f"…{expr}…"` (las llaves dobladas `{{`/`}}` NO se admiten:
+  dan un error didáctico en español, no un error de dict).
+- Comparaciones encadenadas (`1 < x < 10`), con la semántica de Python.
 
 ## Python NO soportado
 
-- f-strings
-- Métodos de lista/dict (`.append()`, `.get()`, …)
+- Métodos de lista/dict distintos de `.append()` (`.get()`, …)
 - `input()`
-- Comparaciones encadenadas (`1 < x < 10`)
 - `import`
+
+## Anti-trampas
+
+- La victoria solo se evalúa cuando el código termina de ejecutarse
+  (`sim.finalizar()`): pasar por encima de la meta sin terminar allí NO
+  gana; hay que acabar la nave en la meta.
+- Los niveles con `requisito` exigen meta + requisito (construir la obra,
+  conseguir recursos o recoger estrellas); si la nave está en la meta y
+  falta el requisito, se imprime «Objetivo incompleto: …» una sola vez.
+- Los niveles que enseñan un resultado calculado (el contador de mineral,
+  los tipos de datos, la distancia exacta, los totales del inventario…)
+  llevan `salidaEspera`: la victoria exige además que el programa muestre
+  el informe esperado. Si la nave atraca y el requisito se cumple pero el
+  informe falta, la UI muestra «Falta el informe» con las líneas que
+  faltan.
+- Nota honesta: al ser un juego 100 % client-side, las soluciones son
+  visibles en el fuente (`js/juego.js`). Por eso existe un botón didáctico
+  «ver solución» que carga la solución oficial en el editor para estudiarla,
+  y un modo debug de sesión (`#btn-debug`) que desbloquea todos los niveles
+  sin persistirse. El progreso (progreso, medallas, estrellas, errores y
+  borradores) vive en `localStorage`.
 
 ## Estructura
 

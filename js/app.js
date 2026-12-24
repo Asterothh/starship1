@@ -306,7 +306,7 @@ function seleccionarNivel(i) {
   // (conserva lo que el jugador tenga escrito en el buscador)
   const campoBuscar = $('#ayuda-buscar');
   construirAyuda(campoBuscar ? campoBuscar.value : '');
-  estado.sim = new Simulacion({ ...nv.nivel, requisito: nv.requisito });
+  estado.sim = new Simulacion({ ...nv.nivel, requisito: nv.requisito, salidaEspera: nv.salidaEspera });
   estado.vis = visInicial(estado.sim);
   // Invalida el snapshot inicial al cambiar de nivel: una restauración futura
   // nunca puede usar el snapshot de otro nivel (se reasigna en cada ejecutar()).
@@ -1621,13 +1621,27 @@ function comprobarResultado(sim) {
     const enMeta = sim.enMeta();
     if (enMeta) {
       registrarError(nv.id); // fallo de misión: también cuenta para la medalla 🥇
-      mostrarOverlay({
-        titulo: 'Objetivo incompleto',
-        mensaje: `Tu nave atracó en la base, pero la misión pedía más: ${sim.requisitoPendiente()}. Revisa el objetivo y vuelve a intentarlo.`,
-        clase: 'fallo',
-        botones: [['↩ Reintentar', () => { ocultarOverlay(); restaurarInicio(); }, true]],
-      });
-      consolaLinea('Atracaste en la base, pero el objetivo está incompleto.', 'aviso');
+      const faltaInforme = sim.requisitoPendiente() === '' && sim.salidaPendiente().length > 0;
+      if (faltaInforme) {
+        /* La nave atracó y el requisito (si lo hay) está cumplido, pero el
+           programa no mostró el informe que la misión esperaba: sin informe
+           no hay victoria (ver Simulacion.finalizar). */
+        mostrarOverlay({
+          titulo: 'Falta el informe',
+          mensaje: `Tu nave atracó en la base, pero el programa no mostró el resultado esperado: ${sim.salidaPendiente().join(', ')}. Revisa tu código.`,
+          clase: 'fallo',
+          botones: [['↩ Reintentar', () => { ocultarOverlay(); restaurarInicio(); }, true]],
+        });
+        consolaLinea('Atracaste en la base, pero falta el informe esperado.', 'aviso');
+      } else {
+        mostrarOverlay({
+          titulo: 'Objetivo incompleto',
+          mensaje: `Tu nave atracó en la base, pero la misión pedía más: ${sim.requisitoPendiente()}. Revisa el objetivo y vuelve a intentarlo.`,
+          clase: 'fallo',
+          botones: [['↩ Reintentar', () => { ocultarOverlay(); restaurarInicio(); }, true]],
+        });
+        consolaLinea('Atracaste en la base, pero el objetivo está incompleto.', 'aviso');
+      }
     } else {
       registrarError(nv.id); // fallo de misión: también cuenta para la medalla 🥇
       mostrarOverlay({
@@ -1668,7 +1682,7 @@ function ejecutar() {
   consolaLimpiar();
 
   const nv = NIVELES[estado.nivelActual];
-  const sim = new Simulacion({ ...nv.nivel, requisito: nv.requisito });
+  const sim = new Simulacion({ ...nv.nivel, requisito: nv.requisito, salidaEspera: nv.salidaEspera });
   estado.visInicio = visInicial(sim); // snapshot inicial (objetos independientes: la animación muta estado.vis in situ)
   estado.vis = visInicial(sim);
   estado.efectos = [];

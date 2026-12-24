@@ -52,6 +52,13 @@ class Simulacion {
     this.victoria = false;
     this.avisoIncompleto = false;
     this.alImprimir = null;
+    /* Informe esperado (opcional): lista de subcadenas que el programa del
+       jugador deberá haber impreso durante la ejecución para que la victoria
+       cuente. Todo lo que se imprime (print, hablar, tipo y los mensajes del
+       propio juego) queda registrado en salida mediante el envoltorio de
+       registrarAPI. */
+    this.salida = [];
+    this.salidaEspera = def.salidaEspera || null;
   }
 
   clave(x, y) { return `${x},${y}`; }
@@ -147,6 +154,23 @@ class Simulacion {
     return partes.join(' y ');
   }
 
+  /* Registra una línea de la salida del programa (lo llama el envoltorio que
+     registrarAPI pone sobre interp.alImprimir, así cualquier print, hablar,
+     tipo o mensaje del juego queda anotado para la mecánica salidaEspera). */
+  registrarSalida(linea) {
+    this.salida.push(linea);
+  }
+
+  /* Líneas esperadas que el programa aún NO ha mostrado: una línea esperada se
+     da por cumplida cuando aparece como subcadena en cualquier línea registrada
+     (basta con contenerla, no hace falta que sea la línea entera). Si el nivel
+     no trae salidaEspera devuelve [] (no se espera ningún informe). */
+  salidaPendiente() {
+    if (!this.salidaEspera) return [];
+    return this.salidaEspera.filter((esperada) =>
+      !this.salida.some((linea) => linea.includes(esperada)));
+  }
+
   /* Durante la ejecución NUNCA se marca victoria (la nave puede pasar por
      encima de la meta sin ganar): solo se avisa una sola vez si la nave está
      en la meta y falta el requisito del nivel. La victoria real se evalúa en
@@ -161,9 +185,11 @@ class Simulacion {
 
   /* Victory is evaluated ONLY when the player's code has finished running:
      passing over the meta mid-run does not win; the ship must END on the
-     meta (plus level requirement). */
+     meta (plus the level requirement) AND the program must have shown the
+     expected report (salidaEspera), so the lesson's result was really
+     computed and announced. */
   finalizar() {
-    this.victoria = this.enMeta() && this.requisitoCumplido();
+    this.victoria = this.enMeta() && this.requisitoCumplido() && this.salidaPendiente().length === 0;
   }
 
   /* minar(): recolecta la estrella de la celda delante sin mover la nave.
@@ -213,6 +239,18 @@ class Simulacion {
 
 /* Registra en el intérprete las funciones que usa el código del jugador */
 function registrarAPI(interp, sim) {
+  /* Envuelve el manejador de salida del intérprete para que TODO lo que se
+     imprima (print, hablar, tipo y los mensajes del propio juego) quede
+     registrado en sim.salida, que es lo que consulta salidaPendiente() para
+     la mecánica salidaEspera. Se captura primero el manejador anterior (en
+     js/app.js y en los tests headless se asigna interp.alImprimir ANTES de
+     llamar a registrarAPI) y sigue recibiendo cada línea, así la consola y la
+     captura de los tests no se pierden. */
+  const anterior = interp.alImprimir;
+  interp.alImprimir = (t) => {
+    sim.registrarSalida(t);
+    if (anterior) anterior(t);
+  };
   sim.alImprimir = (t) => interp.alImprimir(t);
   interp.registrar('avanza', (args, linea) => { sim.avanza(linea); return null; });
   interp.registrar('gira_derecha', (args, linea) => { sim.gira(1, linea); return null; });
@@ -497,6 +535,7 @@ print("mineral:", mineral)
       estrellas: [[3, 3], [5, 3], [7, 3]],
     },
     requisito: { estrellasRecogidas: 3 },
+    salidaEspera: ['mineral: 3'],
     teoria: {
       titulo: 'Variables y contadores',
       texto: 'Una variable es una caja con nombre que guarda un valor. El patrón contador (empezar en 0 y sumar 1 en cada repetición) sirve para contar cosas: estrellas, pasos, enemigos… Al final puedes usar el número con print() o en cálculos.',
@@ -548,6 +587,7 @@ for i in range(8):
       rocas: [[4, 5], [10, 6]],
       estrellas: [[5, 2], [7, 2]],
     },
+    salidaEspera: ['tipo: bool', 'tipo: int', 'tipo: list'],
     teoria: {
       titulo: 'Los tipos de datos',
       texto: 'Cada dato tiene un tipo: str es un texto entre comillas, bool solo puede ser True o False, int es un entero y list una lista. La función tipo(x) te devuelve el nombre del tipo, muy útil para depurar: ¿tu variable guarda lo que crees que guarda?',
@@ -576,11 +616,10 @@ p = posicion()
 faltan = 11 - p[0]
 hablar("Base a " + str(faltan) + " celdas")
 
-while faltan > 1:
-    avanza()
-    faltan = 11 - posicion()[0]
-
-avanza()
+# TODO: mueve la nave exactamente «faltan» celdas
+# hasta la base, sin pasaros ni un paso.
+# Pista: mientras falte recorrido, avanza() y
+# recalcula con posicion().
 
 `,
     solucion: `p = posicion()
@@ -597,6 +636,7 @@ avanza()
       rocas: [[6, 6], [13, 1]],
       estrellas: [[4, 3], [8, 3]],
     },
+    salidaEspera: ['Base a 10 celdas'],
     teoria: {
       titulo: 'Aritmética y conversiones',
       texto: 'Python calcula con los números: + - * // % y compara con > < == !=. Las posiciones son listas, asi que p[0] es la x. Para mezclar números con texto usa str(): "Llego en " + str(faltan) + " pasos".',
@@ -924,6 +964,7 @@ avanza()
       rocas: [[5, 5], [9, 8], [12, 10]],
       estrellas: [[4, 1], [7, 1], [11, 1]],
     },
+    salidaEspera: ['Zona verde'],
     teoria: {
       titulo: 'Comparaciones encadenadas',
       texto: 'Puedes encadenar comparaciones al estilo matemático: 2 <= x <= 9 significa «x es mayor o igual que 2 Y menor o igual que 9». Funciona con números y con textos. Y recuerda: posicion() devuelve [x, y], así que x = posicion()[0] te da la columna actual de la nave.',
@@ -1166,6 +1207,7 @@ print(f"Distancia recorrida: {pasos} celdas")
       rocas: [[5, 3], [9, 3], [3, 7], [11, 9]],
       estrellas: [[2, 3], [7, 3], [11, 3]],
     },
+    salidaEspera: ['Distancia recorrida'],
     teoria: {
       titulo: 'return con valor',
       texto: 'Lo que escribas después de return viaja hasta quien llamó a la función: pasos = avanzar_hasta_meta() guarda el número devuelto. Una función que termina sin return devuelve None. Así calculas datos dentro de la función y los usas fuera, por ejemplo en una f-string.',
@@ -1278,6 +1320,7 @@ print(f"Bodega: {len(bodega)} minerales anotados")
       rocas: [[4, 4], [10, 2], [7, 10]],
       estrellas: [[3, 8], [6, 8], [9, 8]],
     },
+    salidaEspera: ['Bodega'],
     teoria: {
       titulo: 'Pasar listas a funciones',
       texto: 'Las listas se pueden pasar como argumento a una función, y la función las modifica en sitio: un append() dentro de registrar() cambia tu lista bodega directamente (no crea una copia). El return puede devolver la lista o un dato extra, como True si minó.',
@@ -1400,6 +1443,7 @@ print("¡Carta estelar entregada!")
       rocas: [[5, 2], [10, 8], [3, 9]],
       estrellas: [[4, 3], [8, 7]],
     },
+    salidaEspera: ['Total de la carta'],
     teoria: {
       titulo: 'Listas dentro de listas',
       texto: 'Una lista puede contener otras listas: una carta de filas como [[3, 1], [4, 2]]. Para recorrerla se usan dos for: el exterior da cada fila (una lista) y el interior da cada valor de esa fila. Además puedes leer una posición concreta con carta[0][1]: fila 0, columna 1.',
@@ -1453,6 +1497,7 @@ avanza()
       rocas: [[6, 1], [11, 6], [4, 8]],
       estrellas: [[9, 1], [3, 6]],
     },
+    salidaEspera: ['Lo más brillante'],
     teoria: {
       titulo: 'Leer posiciones concretas',
       texto: 'Los corchetes leen una posición exacta: sector[0] es la primera fila (una lista entera) y sector[0][1] el segundo valor de esa fila. len() mide cualquier lista, también una fila concreta: len(sector[0]) cuenta sus columnas.',
@@ -1506,6 +1551,7 @@ avanza()
       rocas: [[5, 5], [10, 9], [3, 3]],
       estrellas: [[6, 9], [12, 4]],
     },
+    salidaEspera: ['Total inventariado'],
     teoria: {
       titulo: 'Dicts con listas de valores',
       texto: 'Los valores de un diccionario pueden ser listas: bodega["oro"] te da la lista de oro. Un for sobre el diccionario recorre sus claves y con bodega[clave] accedes a la lista de esa clave. in comprueba si una clave existe.',
@@ -1562,6 +1608,7 @@ avanza()
       rocas: [[7, 2], [11, 8], [4, 9]],
       estrellas: [[5, 1], [9, 7]],
     },
+    salidaEspera: ['Encontrado en fila'],
     teoria: {
       titulo: 'Recorrer con índices',
       texto: 'Con range(len(carta)) numeras las filas desde 0 y carta[i] lee la fila i; un segundo bucle con j recorre las columnas, así carta[i][j] es el valor de la fila i y la columna j. Comparando con == encuentras cualquier valor y sabes exactamente dónde está.',
@@ -1612,6 +1659,7 @@ avanza()
       rocas: [[6, 3], [10, 9], [2, 10]],
       estrellas: [[8, 2], [4, 8]],
     },
+    salidaEspera: ['Filas dentro de rango'],
     teoria: {
       titulo: 'Comparaciones encadenadas sobre filas',
       texto: 'Puedes escribir condiciones matemáticas en una sola línea: 3 <= valor <= 8 significa «valor vale entre 3 y 8, ambos incluidos». Únelas con and para exigir dos condiciones a la vez y contar cuántas filas de una lista anidada las cumplen.',
