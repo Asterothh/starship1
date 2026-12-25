@@ -28,7 +28,7 @@ dependencias.
 Requiere Node.js (sin `npm install`, son scripts planos):
 
 ```bash
-node test/solucion_test.js   # 203 pruebas: intérprete, niveles y mecánica
+node test/solucion_test.js   # 212 pruebas: intérprete, niveles y mecánica
 node test/ui_test.js         # 86 pruebas de humo de la interfaz
 ```
 
@@ -86,12 +86,22 @@ El intérprete cubre un subconjunto didáctico de Python 3:
 - Los niveles con `requisito` exigen meta + requisito (construir la obra,
   conseguir recursos o recoger estrellas); si la nave está en la meta y
   falta el requisito, se imprime «Objetivo incompleto: …» una sola vez.
+  Los niveles 1 («Primer vuelo») y 5 («Constructor de funciones») exigen
+  recoger sus estrellas (2 y 5) para poder ganar.
 - Los niveles que enseñan un resultado calculado (el contador de mineral,
   los tipos de datos, la distancia exacta, los totales del inventario…)
   llevan `salidaEspera`: la victoria exige además que el programa muestre
   el informe esperado. Si la nave atraca y el requisito se cumple pero el
   informe falta, la UI muestra «Falta el informe» con las líneas que
   faltan.
+- Los niveles 13, 14, 15 y 30 llevan además `salidaFinal`: el cierre final
+  del programa es obligatorio y su subcadena debe aparecer en la ÚLTIMA
+  línea registrada («Registro de mineral» en el nivel 13, «Mineral recogido»
+  en el 14, «hierro: 2 unidades» en el 15 y «Carta maestra sellada» en el
+  30). Si se imprime cualquier otra línea después del cierre, la victoria no
+  se activa. Diferencia con `salidaEspera`: allí basta que cualquier línea
+  registrada contenga la subcadena; con `salidaFinal` solo vale la última
+  línea. El overlay «Falta el informe» también lista el cierre que falte.
 - Nota honesta: al ser un juego 100 % client-side, las soluciones son
   visibles en el fuente (`js/juego.js`). Por eso existe un botón didáctico
   «ver solución» que carga la solución oficial en el editor para estudiarla,

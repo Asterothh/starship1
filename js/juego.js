@@ -59,6 +59,11 @@ class Simulacion {
        registrarAPI. */
     this.salida = [];
     this.salidaEspera = def.salidaEspera || null;
+    /* Optional FINAL report: list of substrings the player's program must have
+       printed on its LAST registered output line for the victory to count
+       (unlike salidaEspera, which accepts any line). Used to check that the
+       lesson's closing report is really the last thing announced. */
+    this.salidaFinal = def.salidaFinal || null;
   }
 
   clave(x, y) { return `${x},${y}`; }
@@ -171,6 +176,19 @@ class Simulacion {
       !this.salida.some((linea) => linea.includes(esperada)));
   }
 
+  /* Subcadenas del informe FINAL (salidaFinal) que aún NO aparecen en la
+     ÚLTIMA línea registrada: cada una debe contenerse en esa última línea
+     (basta contenerla, no hace falta que sea la línea entera). Sin líneas
+     registradas falta todo el informe. Si el nivel no trae salidaFinal
+     devuelve [] (no se espera cierre final): el comportamiento del nivel
+     no cambia en absoluto. */
+  salidaFinalPendiente() {
+    if (!this.salidaFinal) return [];
+    if (this.salida.length === 0) return this.salidaFinal.slice();
+    const ultima = this.salida[this.salida.length - 1];
+    return this.salidaFinal.filter((esperada) => !ultima.includes(esperada));
+  }
+
   /* Durante la ejecución NUNCA se marca victoria (la nave puede pasar por
      encima de la meta sin ganar): solo se avisa una sola vez si la nave está
      en la meta y falta el requisito del nivel. La victoria real se evalúa en
@@ -186,10 +204,12 @@ class Simulacion {
   /* Victory is evaluated ONLY when the player's code has finished running:
      passing over the meta mid-run does not win; the ship must END on the
      meta (plus the level requirement) AND the program must have shown the
-     expected report (salidaEspera), so the lesson's result was really
+     expected report (salidaEspera on any line, plus salidaFinal on the LAST
+     line when the level has one), so the lesson's result was really
      computed and announced. */
   finalizar() {
-    this.victoria = this.enMeta() && this.requisitoCumplido() && this.salidaPendiente().length === 0;
+    this.victoria = this.enMeta() && this.requisitoCumplido() &&
+      this.salidaPendiente().length === 0 && this.salidaFinalPendiente().length === 0;
   }
 
   /* minar(): recolecta la estrella de la celda delante sin mover la nave.
@@ -323,6 +343,7 @@ avanza()
       rocas: [],
       estrellas: [[4, 6], [7, 6]],
     },
+    requisito: { estrellasRecogidas: 2 },
   },
   {
     id: 2,
@@ -456,6 +477,7 @@ avanza_varias(4)
       rocas: [[11, 2], [3, 6], [13, 4]],
       estrellas: [[4, 2], [6, 2], [8, 2], [8, 5], [8, 8]],
     },
+    requisito: { estrellasRecogidas: 5 },
   },
   {
     id: 6,
@@ -614,7 +636,7 @@ print(nombre, vida, activado)`,
 
 p = posicion()
 faltan = 11 - p[0]
-hablar("Base a " + str(faltan) + " celdas")
+hablar("Base a " + str(faltan + 1) + " celdas")  # ¿correcto? Comprueba la fórmula
 
 # TODO: mueve la nave exactamente «faltan» celdas
 # hasta la base, sin pasaros ni un paso.
@@ -832,6 +854,7 @@ print(f"Registro de mineral: {registro}")
       estrellas: [[3, 6], [6, 6]],
     },
     requisito: { recursos: 2 },
+    salidaFinal: ['Registro de mineral'],
     teoria: {
       titulo: 'Listas y append',
       texto: 'Una lista guarda varios valores en orden: registro = []. Con registro.append(x) añades x al final (la lista se modifica en sitio, no crea una copia). minar() devuelve la posición [x, y] minada, así que cada extracción se puede anotar tal cual. len(registro) mide cuántas posiciones hay.',
@@ -875,6 +898,7 @@ for m in minerales:
       estrellas: [[3, 2], [6, 2], [9, 2]],
     },
     requisito: { recursos: 3 },
+    salidaFinal: ['Mineral recogido'],
     teoria: {
       titulo: 'for sobre listas',
       texto: 'Un for recorre los elementos de una lista uno a uno: for m in minerales: … En cada vuelta, m vale un elemento de la lista (en orden). Con len(minerales) sabes cuántas hay. Puedes combinarlo con f-strings para imprimir resúmenes.',
@@ -923,6 +947,7 @@ for mineral in manifiesto:
       estrellas: [[4, 5], [9, 5]],
     },
     requisito: { recursos: 2 },
+    salidaFinal: ['hierro: 2 unidades'],
     teoria: {
       titulo: 'Diccionarios',
       texto: 'Un diccionario asocia claves con valores: manifiesto = {"hierro": 0}. Lee y escribe con manifiesto["hierro"]. Con "hierro" in manifiesto compruebas si la clave existe, y for mineral in manifiesto recorre las claves en orden de inserción.',
@@ -1739,6 +1764,7 @@ hablar(f"¡Carta maestra sellada! Total: {total}, estrellas minadas: {len(cofre)
       estrellas: [[2, 6], [4, 6], [6, 6], [9, 6], [10, 2], [12, 9]],
     },
     requisito: { construido: true, estrellasRecogidas: 4 },
+    salidaFinal: ['Carta maestra sellada'],
     teoria: {
       titulo: 'Repaso: datos anidados y funciones',
       texto: 'Todo mezclado: funciones que reciben una fila de la lista anidada, bucles que suman, minar() para pagar la obra con las estrellas minadas y hablar() para el informe final. Recuerda: las estructuras anidadas se leen (carta[i][j], bodega["clave"]) pero solo las listas se modifican con append().',
